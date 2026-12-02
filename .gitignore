@@ -1,0 +1,13 @@
+node_modules
+.next
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+
+# local agent/IDE state
+.vscode/
+backend/.idea/
+artifacts/qa/

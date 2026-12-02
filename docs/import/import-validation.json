@@ -1,0 +1,59 @@
+{
+  "status": "passed",
+  "sources": {
+    "AI&ML TOPICS FINAL YEAR.pdf": {
+      "occurrences": 621,
+      "exactUnique": 618,
+      "exactDuplicates": 3,
+      "pages": 20
+    },
+    "Final year topic Project.pdf": {
+      "occurrences": 52,
+      "exactUnique": 50,
+      "exactDuplicates": 2,
+      "pages": 2
+    }
+  },
+  "combined": {
+    "occurrences": 673,
+    "exactUnique": 668,
+    "exactDuplicateOccurrences": 5,
+    "nearDuplicatePairsForReview": 5,
+    "categories": {
+      "AI & Machine Learning": 117,
+      "Robotics": 21,
+      "Data Science": 58,
+      "Automotive & Transportation": 14,
+      "Computer Vision": 6,
+      "Industrial Automation": 13,
+      "Agriculture Technology": 15,
+      "Electrical & Renewable Energy": 18,
+      "Cybersecurity": 6,
+      "Healthcare & Assistive Technology": 26,
+      "Python": 59,
+      "Web Development": 5,
+      "Android": 153,
+      "IoT": 130,
+      "RFID & Automation": 7,
+      "Arduino": 19,
+      "Raspberry Pi": 5,
+      "General Software Projects": 1
+    }
+  },
+  "checks": {
+    "numberedPdfHasExpected52Occurrences": true,
+    "numberedPdfHasExpected50ExactUniqueTitles": true,
+    "knownDuplicate3And5": [
+      "A smart helmet for air quality and hazardous event detection for the mining industry",
+      "A smart helmet for air quality and hazardous event detection for the mining industry"
+    ],
+    "knownDuplicate11And18": [
+      "Android voice operated LED scrolling along with LED intensity controlling system",
+      "Android voice operated LED scrolling along with LED intensity controlling system"
+    ],
+    "allSourcePagesInRange": true,
+    "sourceNumberingPreserved": true,
+    "allNearDuplicatePairsReviewed": true,
+    "knownDuplicateTitlesMatch": true
+  }
+}

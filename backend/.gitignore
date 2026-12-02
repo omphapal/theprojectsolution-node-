@@ -1,0 +1,5 @@
+/target/
+/repository/
+/.env
+/storage/
+/local-maven-settings.xml
