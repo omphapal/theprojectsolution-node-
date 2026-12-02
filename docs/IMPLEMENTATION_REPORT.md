@@ -79,3 +79,9 @@ Reviewed (README, licence, install method): UI/UX Pro Max (MIT), RC's Frontend S
 5. Legacy redirects carry the original query string (`/projects/x?slug=x`); canonicals point to the clean URL.
 6. Backend integration tests still need Docker/MySQL (unchanged from the backend report). Lighthouse and field Core Web Vitals were not measured.
 7. Topic-bank titles are not specifications; they stay labelled as starting points.
+
+## 9. Visual redesign ("Liquid Glass Lab")
+
+A second pass replaced the calm "lab notebook" look with a vivid glassmorphism design: aurora stages, a WebGL hero, 17 licensed photos, photo-led project cards in four compositions, parallax and scroll storytelling, and WhatsApp on every surface (context-aware messages, one configurable number). Details: `VISUAL_REDESIGN.md`; tokens and glass recipes: `DESIGN_SYSTEM.md`; photo provenance: `IMAGE_AND_ASSET_LICENSES.md`; verification: `TEST_REPORT.md` §7.
+
+New: `components/home/Hero.tsx`, `three/HeroOrbs.tsx`, `home/LabGallery.tsx`, `home/Journey.tsx`, `fx/Interactions.tsx` (spotlight, tilt, magnetic), `fx/ParallaxPhoto.tsx`, `whatsapp/WhatsApp.tsx`, `lib/whatsapp.ts`, `data/photos.ts`, `/credits`, `scripts/optimise-photos.cjs`, `scripts/qa-viewport.mjs`, `scripts/qa-cls.mjs`. Removed: `HeroDeck`, `TrackExplorer`, `ProjectArt`, the legacy `whatsappLink` helper. No dependencies added. Configuration: optional `NEXT_PUBLIC_WHATSAPP_NUMBER`.

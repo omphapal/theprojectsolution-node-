@@ -1,104 +1,86 @@
-# Design system — "Student Lab Notebook"
+# Design system — "Liquid Glass Lab"
 
-Source of truth: `src/app/globals.css` (tokens in `@theme`, components in `@layer components`).
+Source of truth: `src/app/globals.css` (tokens in `@theme`, base styles in `@layer base`, component classes in `@layer components`, so Tailwind utilities always win).
 
 ## Concept
 
-A student's lab notebook crossed with a technology publication: a warm dotted-paper canvas (echoing the live site), spec-sheet project cards, monospace technical labels, one saffron highlighter stroke, and deep-plum "night" sections for technology content. Expressive editorial headlines; calm, readable body text.
+A creative student technology lab after dark. Deep indigo-plum stages lit by drifting aurora light; frosted glass panels floating over real photographs of boards, robots and college labs; expressive uppercase display type with one gradient phrase per section; light lavender sections between dark ones so the page alternates rhythm instead of being one colour.
 
 ## Colour
 
-Extracted from the live site's final `:root` block and the official logo (see `docs/source-live/live-palette-excerpt.css`). Shades were refined for contrast; no unrelated hues were introduced.
+Brand anchor from the live site and logo: **plum `#702b70`** and **logo purple `#580070`**. The live palette's cobalt, coral and saffron are pushed brighter, and violet, cyan and pink are added for energy.
 
-| Role | Token | Value | Live source |
-|---|---|---|---|
-| Canvas | `paper` | `#f6f1e9` | `--bg #f5efe5` |
-| Sunken canvas | `paper-2` | `#ede4d8` | — |
-| Card surface | `card` | `#fffcf7` | `--surface #fffaf2` |
-| Border / strong | `line` / `line-strong` | `#e3d7d6` / `#cdbacb` | `--border-strong #cdbacb` |
-| Text | `ink` / `ink-2` / `muted` | `#241d2b` / `#463d49` / `#5e5662` | `--text`, `--text-secondary` |
-| **Primary** | `plum` | `#702b70` | `--accent` |
-| Primary hover | `plum-hover` | `#511b55` | `--accent-hover` |
-| Logo purple | `plum-deep` | `#580070` | logo sample |
-| Tints | `plum-soft` / `plum-line` | `#f4e5f2` / `#d8b6d2` | `--accent-soft/-border` |
-| Dark surfaces | `night` / `night-2` | `#1d1023` / `#2b1832` | derived from plum |
-| Accent: coral | `coral` / `coral-ink` / `coral-soft` | `#e66c4f` / `#a3402a` / `#fdebe4` | `--warm` |
-| Accent: emerald | `emerald` / `emerald-soft` | `#087f66` / `#ddf1ea` | `--brand-emerald` |
-| Accent: cobalt | `cobalt` / `cobalt-ink` / `cobalt-soft` | `#345fe9` / `#2346b8` / `#e6ecfd` | `--brand-cobalt` |
-| Highlight: saffron | `saffron` / `saffron-soft` | `#e7b943` / `#fbf1d6` | `--brand-saffron` |
+| Role | Token | Value |
+|---|---|---|
+| Canvas / sunken / card | `paper` / `paper-2` / `card` | `#f5f3fc` / `#ebe7f8` / `#ffffff` |
+| Lines | `line` / `line-strong` | `#e4def3` / `#cdc3e6` |
+| Text | `ink` / `ink-2` / `muted` | `#17112b` / `#3c3557` / `#5b5476` |
+| Brand | `plum` / `plum-deep` | `#702b70` / `#580070` |
+| Violet (primary accent) | `violet` / `violet-ink` / `violet-soft` | `#7b3fe4` / `#6528d4` / `#efe7fe` |
+| Electric blue | `blue` / `blue-ink` | `#3b6cff` / `#2448c8` |
+| Indigo | `indigo` | `#4b3fd6` |
+| Cyan | `cyan` / `cyan-ink` | `#22c7e8` / `#08718f` |
+| Coral / pink | `coral` / `coral-ink` / `pink` | `#ff6a63` / `#b3322f` / `#f2508f` |
+| Saffron | `saffron` / `saffron-soft` | `#f5c04e` / `#fdf2d8` |
+| Stages | `night` / `night-2` / `night-3` | `#0b0820` / `#161036` / `#22184d` |
+| WhatsApp | `wa` / `wa-hover` | `#0e7a41` / `#0b6334` |
 
-Legacy token names used by the admin (`ivory`, `navy`, `brand-purple`, `signal`, `slate-soft`…) are aliased to these values.
+**Gradients** (each used for a specific role, never everywhere):
+- `--grad-brand` (plum → violet → blue): primary buttons and brand text.
+- `--grad-sunrise` (coral → pink → violet): the Project Finder panel.
+- `--grad-aqua` (blue → cyan): technology accents.
+- `--grad-text` (multi-hue): one emphasised phrase per section.
 
-### Colour carries meaning
+**Track colours** (`TRACKS` in `src/lib/catalogue.ts`): Android coral, Python saffron, Web blue, AI/ML violet, IoT cyan, Blockchain indigo. Each has a soft tint, an AA text tone and a gradient used on tiles and card accents.
 
-Project **tracks** have fixed colours (`TRACKS` in `src/lib/catalogue.ts`): Android = coral, Python = saffron-gold, Web = cobalt, AI/ML = plum, IoT = emerald, Blockchain = deep ink. The same colour appears on the card label, illustration, filter dot and menu. The page is never one big gradient.
+### Contrast (computed, WCAG relative luminance)
 
-### Contrast (WCAG relative luminance, computed)
+| Pair | Ratio |
+|---|---:|
+| ink / ink-2 / muted on paper | 16.59 / 10.39 / 6.42 |
+| violet-ink on paper / on violet-soft | 6.81 / 6.24 |
+| white on violet / plum-deep | 5.72 / 12.74 |
+| white on gradient blue end `#2f5bea` | 5.52 |
+| white on WhatsApp `#0e7a41` | 5.41 |
+| blue-ink on cobalt-soft · cyan-ink on white · coral-ink on coral-soft | 6.33 · 5.57 · 5.29 |
+| 70% white / cyan / lilac `#c9b4ff` on night | 9.49 / 9.72 / 10.71 |
 
-| Pair | Ratio | Use |
-|---|---:|---|
-| ink on paper | 14.53 | body |
-| ink-2 on paper | 9.23 | secondary text |
-| muted on paper / paper-2 / card | 6.26 / 5.59 / 6.88 | captions, meta |
-| plum on paper | 8.23 | links, labels |
-| white on plum | 9.26 | primary button |
-| coral-ink on coral-soft | 5.47 | tags |
-| `#066552` on emerald-soft | 5.97 | IoT label |
-| cobalt-ink on cobalt-soft | 6.74 | Web label |
-| `#7a5608` on saffron-soft | 5.90 | Python label |
-| saffron on night | 9.92 | dark-section accent |
-| ink on saffron | 8.88 | saffron buttons |
-| white on WhatsApp green `#15803d` | 5.02 | WhatsApp button |
+Two first-draft values failed (`#128c4b` WhatsApp green 4.30; `#3b6cff` gradient end 4.40) and were darkened. axe audits on 9 routes pass with no serious or critical violations.
 
-**Do not use:** emerald `#087f66` as small text on paper (4.41) or white text on coral (3.17). Both are decoration-only.
+## Glass
+
+| Class | Use | Recipe |
+|---|---|---|
+| `.glass` | Over dark stages and photos | 16%→5% white gradient, `backdrop-filter: blur(18px) saturate(165%)`, inset top highlight, deep shadow |
+| `.glass-light` | Over the light canvas | 82%→58% white, blur + saturate, violet-tinted shadow |
+| rim (`::before`) | Both | 1px masked gradient border, brighter top-left like caught light |
+| `[data-spotlight]` | Selected panels and cards | A cursor-following radial highlight (`--mx/--my`), driven by one delegated listener (`<Spotlight/>`) |
+| `.ring-grad` | Feature cards | Animated conic-gradient border on hover/focus |
+
+Where glass is used: the floating header pill, hero chip, search, project preview and photo frames, the discovery band, menus, Finder panels, project-page stack panel, footer contact panel, and the mobile contact bar. Where it isn't: content cards, forms and long-form text stay on solid surfaces for readability.
+
+**Fallbacks:** blur drops to 10px under 768px. `@supports not (backdrop-filter)` and `prefers-reduced-transparency` switch to solid surfaces. SVG-displacement "liquid" refraction was evaluated and rejected: it works only in Chromium and is experimental.
 
 ## Typography
 
-| Role | Family | Why |
+Bricolage Grotesque (display, `wdth` 85 for the uppercase hero), DM Sans (body, the live site's face), JetBrains Mono (labels). `.t-display` is uppercase at up to 7.4rem; `.t-kicker` is a tracked mono label. The display size cap was tuned after review to stop five-line wraps.
+
+## Motion and 3D
+
+| Effect | Tech | Notes |
 |---|---|---|
-| Display & headings | **Bricolage Grotesque** (variable, `wdth` + `opsz`) | Expressive, youthful and editorial without being a novelty face; width axis lets headlines tighten |
-| Body & UI | **DM Sans** (variable, `opsz`) | The live site's body face — brand continuity; very legible at small sizes |
-| Technical metadata | **JetBrains Mono** 400/500 | Stacks, step numbers, labels — reads as "lab notes" |
+| Hero word reveal, entrances | CSS keyframes | Blur-and-rise per word, staggered |
+| Hero pointer parallax | CSS variables updated in `requestAnimationFrame` | No React re-render per move; `pointer: fine` only |
+| Hero / project-page scroll parallax | Motion `useScroll` / `useTransform` | Layers move at different rates |
+| Liquid-glass objects | React Three Fiber + drei (`MeshPhysicalMaterial` transmission + iridescence, Lightformer environment) | Desktop only, after idle, WebGL check, paused offscreen, pointer-reactive; not on mobile, low-core devices, Save-Data or reduced motion |
+| Pinned horizontal gallery | Motion `useScroll` + CSS sticky | Native swipe carousel on touch screens |
+| Sticky storytelling | Motion progress line + `whileInView` (transform only; text never hidden) | — |
+| Magnetic CTAs, 3D card tilt, spotlight | One delegated pointer listener | Off on touch and reduced motion |
+| Aurora light, marquee, gradient text pan | CSS | Transform/background only |
+| Scroll progress bar | CSS `animation-timeline: scroll()` | Progressive enhancement |
 
-Evaluated and not chosen: Space Grotesk (overused in tech templates), Inter (neutral, no personality), Manrope/Outfit/Plus Jakarta (close to DM Sans; a second geometric sans adds nothing), Lora (the live heading serif — feels formal rather than student-energetic). All three fonts are self-hosted by `next/font` (no requests to Google from the browser).
+One framework for JS motion (Motion). GSAP was reconsidered and not reinstalled: Motion already covers parallax and pinning.
 
-| Class | Size | Use |
-|---|---|---|
-| `.t-display` | `clamp(2.6rem, 6.2vw, 5.5rem)`, lh .96, wdth 92 | Home hero only |
-| `.t-h1` | `clamp(2.2rem, 5vw, 4rem)` | Page titles |
-| `.t-h2` | `clamp(1.8rem, 3.6vw, 3rem)` | Section titles |
-| `.t-h3` | `clamp(1.25rem, 1.8vw, 1.55rem)` | Card / block titles |
-| `.t-lead` | `clamp(1.05rem, 1.4vw, 1.25rem)`, max 62ch | Intros |
-| `.t-meta` | 0.74rem mono | Labels that carry information (counts, stacks, stages) |
-| `.ink-mark` | saffron highlighter | One phrase on the home hero — nowhere else |
+## Components
 
-Inputs are ≥16px so iOS does not zoom.
-
-## Components (CSS)
-
-`.btn` + `.btn-primary | -ink | -ghost | -wa | -sm` (min 48px / 40px touch targets) · `.field`, `.label`, `.err` · `.chip` (filter toggles, `aria-pressed`) · `.tag` (mono technology tag) · `.sheet` (spec-sheet card) · `.lift` (hover elevation, hover-capable devices only) · `.night` (dark dotted section) · `.grid-paper` · `.link`.
-
-## Components (React)
-
-| Component | Purpose |
-|---|---|
-| `ProjectArt` | Original deterministic SVG illustration per track, varied by slug seed |
-| `ProjectCard` | Spec-sheet card with track label, branch/build meta, tags, save/compare |
-| `ProjectActions` | Save + compare toggles (persisted locally) |
-| `HeroDeck` | Three real projects dealt as cards with pointer-driven CSS 3D tilt |
-| `TrackExplorer` | WAI-ARIA tabs of projects by track |
-| `ExploreProjects` | Search, suggestions, filters, sort, URL state, pagination |
-| `CompareTray`, `CompareView` | Comparison flow |
-| `ProjectFinder` | 6-step matcher with reasons |
-| `SiteSearch` | Combobox dialog (`/`, Ctrl/⌘K) |
-| `Checklist` | 12-stage tracker |
-
-## Motion
-
-Stack: **Motion** (`motion/react`) for menus, drawers, tab/step transitions; **CSS** for the hero entrance, the card "deal", hover lifts, marquee and a scroll-driven progress bar (CSS `animation-timeline: scroll()`, progressive enhancement). No GSAP, no Lenis.
-
-Rules: one orchestrated moment (hero); everything else responds to user action. All animations are transform/opacity only. `prefers-reduced-motion` removes animation and the pointer tilt. Pointer tilt runs only on `pointer: fine` devices.
-
-## Layout
-
-Container 1280px, fluid gutters `clamp(1rem, 4vw, 2.5rem)`, sections `clamp(4rem, 9vw, 7.5rem)`. Grids that contain truncating text use `grid-cols-1` (`minmax(0,1fr)`) to avoid mobile overflow.
+`Hero`, `HeroOrbs`, `LabGallery`, `Journey`, `ParallaxPhoto`, `Spotlight`/`Magnetic`, `WhatsAppCTA` + `WhatsAppProvider`, `ProjectCard` (default / feature / split / compact), contact dock (desktop floating button + mobile bar).

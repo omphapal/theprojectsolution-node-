@@ -2,42 +2,52 @@
 
 ## Summary
 
-The redesign ships **no third-party photographs and no AI-generated images.** No image-generation tool was available in the environment used for this redesign, so none was used or claimed. All project visuals are original SVG illustrations generated in code.
+- **17 licensed photographs** from Wikimedia Commons (10 CC0, 5 CC BY-SA, 2 CC BY), each with author, licence and source recorded below. They are also listed with attribution on the public page `/credits`, which the footer links to.
+- **No AI-generated images.** No image-generation tool was available in the environment used for this work, so none was used or claimed.
+- Photos are **representative** of technologies and student work. They are never presented as a picture of a specific catalogue project. Project pages show the caption "Representative photo — not a picture of the delivered project", and card alt text begins "Representative photo:".
 
-## Assets in use
+## Photographs (`public/images/photos/*.webp`)
 
-| Asset | Location | Origin | Licence / rights | Notes |
+Source files were downloaded as 1600px renditions through the Wikimedia Commons API (licence metadata read from `extmetadata`), then converted to WebP (quality 72) with `scripts/optimise-photos.cjs`. `next/image` serves responsive AVIF/WebP sizes from these masters. Registry with alt text: `src/data/photos.ts`.
+
+| File | Subject | Author | Licence | Source |
 |---|---|---|---|---|
-| Official logo | `public/brand/project-solution-logo.jpeg` | Supplied by The Project Solution | Owned by the business | Unchanged |
-| Monogram mark (favicon, header, footer) | `public/brand/project-solution-mark.png` | Cropped from the official logo (`scripts/generate-brand-derivatives.cjs`) | Owned by the business | Unchanged |
-| Apple touch icon | `public/brand/apple-touch-icon.png` | Derived from the logo | Owned by the business | Unchanged |
-| Social preview | `public/brand/project-solution-social.png` | Logo on white canvas | Owned by the business | Unchanged |
-| Project illustrations | `src/components/ui/ProjectArt.tsx` | Original SVG, written for this project | Part of this codebase | Six motifs (phone, neural network, circuit, browser, terminal, block chain) varied per project by a slug seed. Labelled "Illustration — not a screenshot of the delivered project" on detail pages |
-| Icons | `lucide-react` | Open source | ISC | npm dependency |
-| WhatsApp glyph | inline SVG in `WhatsAppButton.tsx` | Simple path of the WhatsApp mark | Used only to identify the WhatsApp contact action, consistent with WhatsApp brand guidance for linking to a chat | — |
-| Fonts | Bricolage Grotesque, DM Sans, JetBrains Mono via `next/font/google` | Google Fonts | SIL Open Font License 1.1 | Self-hosted at build time |
+| arduino-uno.webp | Arduino Uno board | JrawX | CC0 1.0 | [Commons](https://commons.wikimedia.org/wiki/File:Arduino_Uno_board.jpg) |
+| arduino-dht11.webp | Arduino + DHT11 sensor | Edwiyanto | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Arduino_uno_dht11.jpg) |
+| esp32-devboard.webp | ESP32 dev board | Ubahnverleih | CC0 1.0 | [Commons](https://commons.wikimedia.org/wiki/File:ESP32_Espressif_ESP-WROOM-32_Dev_Board_(2).jpg) |
+| nodemcu.webp | NodeMCU ESP8266 | Vowstar | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:NodeMCU_DEVKIT_1.0.jpg) |
+| raspberry-pi-lights.webp | Raspberry Pi 4, coloured light | ReadyPlayerEmma | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Raspberry_Pi_4_Model_B_With_Fancy_Lights_%5E_%5E_(50642601981).png) |
+| raspberry-pi-switch.webp | Raspberry Pi on a network switch | RAIL P (RAIL.PHOTOGRAPHY) | CC0 1.0 | [Commons](https://commons.wikimedia.org/wiki/File:Raspberry_Pi_4_on_a_network_switch.jpg) |
+| code-monitor.webp | Code on a monitor | Markus Spiske | CC0 1.0 | [Commons](https://commons.wikimedia.org/wiki/File:Code_on_computer_monitor_(Unsplash).jpg) |
+| coding-laptop.webp | Laptop with code editor | Goran Ivos | CC0 1.0 | [Commons](https://commons.wikimedia.org/wiki/File:Coding_(Unsplash).jpg) |
+| college-lab.webp | Vignan Degree College computer lab (India) | Arjuna Rao Chavala | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:VignanDegreeCollegeComputerLab.jpg) |
+| college-lab-2.webp | Students at a college computer (India) | A Anesh | CC0 1.0 | [Commons](https://commons.wikimedia.org/wiki/File:Computer_lab_at_vgdc.jpg) |
+| drone-prototype.webp | Quadcopter prototype, University of Tokyo | Syced | CC0 1.0 | [Commons](https://commons.wikimedia.org/wiki/File:Quadcopter_drone_prototype_at_Komaba_Campus,_University_of_Tokyo.jpg) |
+| drone-flight.webp | Camera drone in flight | Josh Sorenson | CC0 1.0 | [Commons](https://commons.wikimedia.org/wiki/File:Quadcopter_camera_drone_in_flight.jpg) |
+| phone-hand-2.webp | Smartphone in hand | NeONBRAND | CC0 1.0 | [Commons](https://commons.wikimedia.org/wiki/File:Smartphone_in_Hand_(Unsplash).jpg) |
+| robot-arm.webp | Student-built robotic hand | Луната1999 | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:%D0%A0%D0%BE%D0%B1%D0%BE%D1%82%D1%81%D0%BA%D0%B0_%D1%80%D0%B0%D0%BA%D0%B0_(2).jpg) |
+| line-follower.webp | Line-following robot (IIT Patna) | Celesta IITPatna | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Line_Follower.jpg) |
+| home-lab.webp | Electronics lab bench | Jason Stephens | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Home_Electronics_Lab.jpg) |
+| soldering-bench.webp | Soldering workbench | Windell Oskay | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Soldering_workbench.jpg) |
 
-## Removed assets
+**Licence obligations.** CC0 has none. CC BY / BY-SA require attribution (given on `/credits` with author, licence link and source). BY-SA adaptations (here: resizing and WebP conversion) are shared under the same licence; the converted files in `public/images/photos/` carry the same licence as their source.
 
-| Removed | Source | Why |
+**Candidates reviewed and rejected:** a school-children robotics photo (wrong audience), a robotics competition arena (not representative), and an iPhone close-up (Apple branding next to Android projects would mislead).
+
+## Other assets
+
+| Asset | Origin | Licence / rights |
 |---|---|---|
-| `public/images/hero/robotics-lab.webp` | Unsplash (Homa Appliances) | Industrial robot unrelated to student projects; used as homepage hero |
-| `public/images/domains/circuit-board.webp` | Unsplash (Vishnu Mohanan) | Reused for AI, custom projects and fallbacks — not representative |
-| `public/images/domains/arduino-prototype.webp` | Unsplash (Vishnu Mohanan) | Reused in 4 places |
-| `public/images/services/code-screen.webp` | Unsplash (Taras Shypka) | Generic |
-| `public/images/services/compute-lab.webp` | Unsplash (Eric Stoynov) | Server racks — unrelated to student AI projects |
-| `public/images/services/mobile-coding.webp` | Unsplash (Bayu Syaits) | Generic |
-| `public/images/services/white-smartphone.webp` | Unsplash (Edho Pratama) | Generic |
-| `public/images/resources/blueprint-drafting.webp` | Unsplash (Lucas Kepner) | Architectural drawings — unrelated to project documentation |
+| `public/brand/*` (logo, mark, icons, social image) | The Project Solution | Owned by the business; unchanged |
+| WebGL glass shapes (`src/components/three/HeroOrbs.tsx`) | Procedural geometry written for this site | Part of this codebase |
+| Icons | `lucide-react` | ISC |
+| WhatsApp glyph | Inline SVG path of the WhatsApp mark, used only to identify WhatsApp chat actions | Used for linking to WhatsApp chat |
+| Fonts: Bricolage Grotesque, DM Sans, JetBrains Mono | Google Fonts via `next/font` (self-hosted) | SIL Open Font License 1.1 |
 
-These were Unsplash-licensed (no attribution required). Their previous records are archived in `docs/archive/IMAGE_CREDITS.md` and `docs/archive/IMAGE_MANIFEST.csv`.
+## Removed in this redesign
 
-The live site's own project art (`/assets/img/project-art/*.svg`) was evaluated but not reused: 7 of 20 files return 404, and the rest use the retired green palette.
+The original SVG project illustrations (`ProjectArt`) were replaced by photography, and the component was deleted. The earlier Unsplash stock set had already been removed (records in `docs/archive/`).
 
-## Why illustrations instead of stock photos
+## Adding real project media
 
-The catalogue projects have no authentic photographs or screenshots available. A stock photo of "a phone" or "a circuit" shown beside a specific project implies it is that project. Original, clearly labelled illustrations are honest, consistent with the brand palette, ~1 KB each and need no licence tracking.
-
-## Adding real media later
-
-Real screenshots, demo videos and hardware photos are the best upgrade. Upload them through the admin (`thumbnailUrl`, `gallery`, `videoUrl`, `modelUrl` on a project). Detail pages and cards show real media automatically, in place of the illustration. For each file record here: source, creator, licence, attribution requirement and filename. Set `MEDIA_HOST` in `.env` for remote images.
+Upload authentic screenshots, demo videos and hardware photos per project in the admin (`thumbnailUrl`, `gallery`, `videoUrl`). A project's own thumbnail automatically replaces the representative photo on its cards and page hero. Record source, author, licence and attribution requirements here for anything not owned by the business.

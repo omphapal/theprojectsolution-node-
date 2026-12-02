@@ -13,7 +13,7 @@ const ROUTES = [
   "/learn", "/learn/viva-preparation", "/learn/choose-a-final-year-project", "/checklist",
   "/services", "/services/final-year-projects", "/about", "/contact", "/contact?project=online-examination-system",
   "/custom-project", "/custom-project?base=iot-home-automation", "/faq", "/knowledge", "/privacy-policy", "/terms", "/cookie-policy",
-  "/admin", "/this-page-does-not-exist",
+  "/admin", "/credits", "/finder?level=mini", "/this-page-does-not-exist",
 ];
 // Expected while the Spring API is offline; reported separately, not as failures.
 const isApiNoise = (s) => /\/backend\/|ECONNREFUSED|Failed to load resource.*(502|503|500)/.test(s);
@@ -46,9 +46,9 @@ for (const width of [1440, 390]) for (const p of ROUTES) await visit(width, p);
 
 // Interactions
 await visit(1440, "/", async (page) => {
-  await page.getByRole("button", { name: "Explore" }).click(); await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Explore", exact: true }).click(); await page.waitForTimeout(300);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Learn" }).click(); await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Learn", exact: true }).click(); await page.waitForTimeout(300);
   await page.keyboard.press("Escape");
   await page.keyboard.press("/"); await page.getByRole("combobox", { name: "Search" }).fill("esp"); await page.waitForTimeout(300);
   await page.keyboard.press("Escape");

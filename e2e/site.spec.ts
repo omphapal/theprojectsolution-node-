@@ -96,8 +96,10 @@ test("explore: track filter from URL", async ({ page }) => {
 test("project page: real data, WhatsApp enquiry and viva section", async ({ page }) => {
   await page.goto("/projects/face-recognition-attendance-system");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Face Recognition Attendance System");
-  const wa = page.getByRole("link", { name: "Enquire on WhatsApp" });
+  const wa = page.getByRole("link", { name: /^Ask about this project/ }).first();
   await expect(wa).toHaveAttribute("href", /wa\.me\/917030464000\?text=.*Face%20Recognition%20Attendance%20System/);
+  await expect(wa).toHaveAttribute("target", "_blank");
+  await expect(wa).toHaveAttribute("rel", /noopener/);
   await expect(page.getByRole("heading", { name: "What you get" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Prepare for your viva" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Learn OpenCV" })).toHaveAttribute("href", "/technologies/opencv");
@@ -115,7 +117,7 @@ test("save and compare two projects", async ({ page }) => {
   await expect(page.locator("table thead th")).toHaveCount(2);
   await expect(page.getByText(/They share/)).toContainText("Android");
   await page.goto("/shortlist");
-  await expect(page.getByRole("link", { name: "Smart Medicine Reminder App" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Smart Medicine Reminder App", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /Saved projects \(1\)/ })).toBeVisible();
 });
 
@@ -166,7 +168,7 @@ test("mobile menu traps focus and closes with Escape", async ({ page }) => {
 
 test("enquiry form validates and offers WhatsApp when the API is unreachable", async ({ page }) => {
   await page.goto("/contact?project=online-examination-system");
-  await expect(page.getByText(/Your enquiry will mention “Online Examination System”/)).toBeVisible();
+  await expect(page.getByText(/Your message will mention “Online Examination System”/)).toBeVisible();
   await page.getByRole("button", { name: "Send enquiry" }).click();
   await expect(page.getByText("Please enter your name")).toBeVisible();
   await page.getByLabel("Full name").fill("Test Student");
@@ -202,4 +204,97 @@ test.describe("accessibility (axe, WCAG 2.2 A/AA)", () => {
       expect(serious.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     });
   }
+});
+
+/* ---------- WhatsApp, imagery and 3D (glass redesign) ---------- */
+
+const WA = /^https:\/\/wa\.me\/917030464000\?text=.+/;
+const waText = (href: string | null) => decodeURIComponent((href ?? "").split("?text=")[1] ?? "");
+
+test.describe("WhatsApp direct chat", () => {
+  test("every WhatsApp link on the homepage is a direct wa.me chat with a prefilled message", async ({ page }) => {
+    await page.goto("/");
+    const links = page.locator('a[href*="wa.me"]');
+    expect(await links.count()).toBeGreaterThanOrEqual(8);
+    for (const href of await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")))) {
+      expect(href).toMatch(WA);
+      expect(waText(href).length).toBeGreaterThan(20);
+    }
+    // Header, hero and footer contexts
+    expect(waText(await page.locator("header").locator('a[href*="wa.me"]').first().getAttribute("href"))).toContain("looking for guidance for my final-year project");
+    const footer = page.locator("footer");
+    expect(waText(await footer.getByRole("link", { name: /Customise a project/ }).getAttribute("href"))).toContain("customise a final-year project");
+    expect(waText(await footer.getByRole("link", { name: /Documentation, PPT/ }).getAttribute("href"))).toContain("documentation, PPT and viva");
+  });
+
+  test("every project card's WhatsApp button names its own project", async ({ page }) => {
+    await page.goto("/projects");
+    const cards = page.locator("section[aria-labelledby=results-heading] ul > li > article");
+    const n = await cards.count();
+    expect(n).toBeGreaterThanOrEqual(12);
+    for (let i = 0; i < n; i++) {
+      const card = cards.nth(i);
+      const title = (await card.locator("h3").innerText()).trim();
+      const href = await card.locator('a[href*="wa.me"]').getAttribute("href");
+      expect(href).toMatch(WA);
+      expect(waText(href)).toContain(`I am interested in ${title}.`);
+    }
+  });
+
+  test("project page, floating button, services, contact and Finder results use context messages", async ({ page }) => {
+    await page.goto("/projects/iot-home-automation");
+    const floating = page.locator('a.wa-pulse');
+    expect(waText(await floating.getAttribute("href"))).toContain("IoT Based Home Automation");
+    expect(waText(await page.getByRole("link", { name: /Customise it for my college/ }).getAttribute("href"))).toContain('customise "IoT Based Home Automation"');
+
+    await page.goto("/services");
+    expect(waText(await page.locator("article", { hasText: "IEEE Paper Support" }).locator('a[href*="wa.me"]').getAttribute("href"))).toContain("IEEE Paper Support service");
+
+    await page.goto("/contact?project=fake-news-detection-nlp");
+    expect(waText(await page.getByRole("link", { name: /^Ask about Fake News Detection/ }).getAttribute("href"))).toContain("Fake News Detection using NLP");
+
+    await page.goto("/finder?level=degree");
+    await page.getByText("Computer / IT", { exact: true }).click(); await page.getByRole("button", { name: /^Next$/ }).click();
+    await page.getByText("Mobile apps", { exact: true }).click(); await page.getByRole("button", { name: /^Next$/ }).click();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByText("Comfortable", { exact: true }).click(); await page.getByRole("button", { name: /^Next$/ }).click();
+    await page.getByText("Either is fine", { exact: true }).click(); await page.getByRole("button", { name: "See my matches" }).click();
+    expect(waText(await page.getByRole("link", { name: /Discuss my matches/ }).getAttribute("href"))).toContain("Project Finder suggested these projects");
+  });
+
+  test("mobile shows a sticky contact bar with WhatsApp", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const bar = page.getByRole("navigation", { name: "Quick contact" });
+    await expect(bar).toBeVisible();
+    await expect(bar.locator('a[href*="wa.me"]')).toHaveAttribute("href", WA);
+    await expect(page.locator("a.wa-pulse")).toBeHidden();
+  });
+});
+
+test.describe("imagery and 3D", () => {
+  for (const path of ["/", "/projects", "/projects/women-safety-app-live-location", "/contact", "/services", "/credits"]) {
+    test(`${path} has no broken images`, async ({ page }) => {
+      await page.goto(path);
+      await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } });
+      await page.waitForLoadState("networkidle");
+      const broken = await page.locator("img").evaluateAll((imgs) => (imgs as HTMLImageElement[]).filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.currentSrc || i.src));
+      expect(broken).toEqual([]);
+    });
+  }
+
+  test("hero WebGL mounts on desktop only", async ({ browser }) => {
+    const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await desktop.goto("/");
+    await expect(desktop.locator("#hero-title ~ * canvas, section[aria-labelledby=hero-title] canvas").first()).toBeAttached({ timeout: 8000 });
+    await desktop.close();
+    const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await mobile.goto("/"); await mobile.waitForTimeout(3000);
+    await expect(mobile.locator("section[aria-labelledby=hero-title] canvas")).toHaveCount(0);
+    await mobile.close();
+    const calm = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    await calm.goto("/"); await calm.waitForTimeout(3000);
+    await expect(calm.locator("section[aria-labelledby=hero-title] canvas")).toHaveCount(0);
+    await calm.close();
+  });
 });

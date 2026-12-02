@@ -12,7 +12,7 @@ export const metadata = meta({
   path: "/technologies",
 });
 
-const GROUP_COLOR: Record<string, string> = { Languages: "#345fe9", Mobile: "#e66c4f", Web: "#2346b8", "AI & Data": "#702b70", "Hardware & IoT": "#087f66", Databases: "#c9971f", Blockchain: "#3b2a45" };
+const GROUP_COLOR: Record<string, string> = { Languages: "#3b6cff", Mobile: "#ff6a63", Web: "#22c7e8", "AI & Data": "#7b3fe4", "Hardware & IoT": "#0f9d7a", Databases: "#f5a623", Blockchain: "#4b3fd6" };
 
 export default async function TechnologiesPage() {
   const { items } = await getCatalogue();
@@ -35,8 +35,8 @@ export default async function TechnologiesPage() {
                 const ideas = topicCount(t.topicMatch);
                 return (
                   <li key={t.slug}>
-                    <Link href={`/technologies/${t.slug}`} className="sheet lift group flex h-full flex-col p-5">
-                      <span className="font-display text-xl font-semibold group-hover:text-plum">{t.name}</span>
+                    <Link href={`/technologies/${t.slug}`} className="sheet lift spot-light group relative flex h-full flex-col overflow-hidden p-5" data-spotlight style={{ borderTop: "4px solid " + GROUP_COLOR[g] }}>
+                      <span className="font-display text-xl font-semibold group-hover:text-violet-ink">{t.name}</span>
                       <span className="mt-2 flex-1 text-[0.95rem] text-ink-2">{t.summary}</span>
                       <span className="t-meta mt-4 flex gap-4 border-t border-line pt-3 text-muted">
                         <span>{projects} project{projects === 1 ? "" : "s"}</span>

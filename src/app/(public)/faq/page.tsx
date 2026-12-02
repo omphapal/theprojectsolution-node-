@@ -3,7 +3,7 @@ import FaqList from "@/components/ui/Faq";
 import { Breadcrumbs, JsonLd, PageHero } from "@/components/ui/Bits";
 import { listFaqs } from "@/lib/api/services";
 import { faqJsonLd, meta } from "@/lib/seo";
-import { whatsappLink } from "@/lib/site";
+import { WhatsAppCTA } from "@/components/whatsapp/WhatsApp";
 
 export const metadata = meta({ title: "Frequently Asked Questions", description: "Answers about projects, customisation, source code, reports and hardware projects.", path: "/faq" });
 
@@ -21,7 +21,7 @@ export default async function Faq() {
             <p className="mt-2 text-ink-2">Most questions are answered on project pages and in the Learning Hub — or just ask us.</p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Link href="/learn" className="btn btn-ghost btn-sm">Learning Hub</Link>
-              <a href={whatsappLink("Hi, I have a question about final year projects.")} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-sm">Ask on WhatsApp</a>
+              <WhatsAppCTA ctx={{ kind: "general" }} label="Ask on WhatsApp" size="sm" />
             </div>
           </div>
         )}

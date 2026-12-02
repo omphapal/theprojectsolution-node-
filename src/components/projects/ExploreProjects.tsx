@@ -119,7 +119,7 @@ export default function ExploreProjects({ items, initial, apiOk }: { items: Disc
   return (
     <div className="container-x pb-24">
       {/* Search + sort bar */}
-      <div className="sticky top-[var(--header-h)] z-30 -mx-4 mb-8 border-b border-line bg-paper/92 px-4 py-3 backdrop-blur-md sm:mx-0 sm:rounded-2xl sm:border sm:px-3">
+      <div className="glass-light sticky top-[calc(var(--header-h)+0.25rem)] z-30 mb-8 !rounded-2xl px-3 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 basis-64">
             <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
@@ -204,7 +204,11 @@ export default function ExploreProjects({ items, initial, apiOk }: { items: Disc
           ) : (
             <>
               <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {filtered.slice(0, shown).map((p) => <li key={p.slug}><ProjectCard p={p} /></li>)}
+                {filtered.slice(0, shown).map((p, i) => {
+                  // Unfiltered catalogue opens with one large feature card for rhythm.
+                  const feature = i === 0 && !s.q && activeCount === 0 && s.sort === "default";
+                  return <li key={p.slug} className={feature ? "sm:col-span-2" : ""}><ProjectCard p={p} variant={feature ? "feature" : "default"} /></li>;
+                })}
               </ul>
               {shown < filtered.length && (
                 <div className="mt-10 text-center">

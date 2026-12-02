@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import ProjectArt from "@/components/ui/ProjectArt";
+import Image from "next/image";
 import { useList } from "@/lib/local-lists";
 import { TECH } from "@/lib/tech";
-import { TRACKS, type DiscoveryItem } from "@/lib/catalogue";
+import { TRACKS, projectPhoto, type DiscoveryItem } from "@/lib/catalogue";
 
 /** Side-by-side comparison. Only fields that exist on the records are compared. */
 export default function CompareView({ items }: { items: DiscoveryItem[] }) {
@@ -59,7 +59,7 @@ export default function CompareView({ items }: { items: DiscoveryItem[] }) {
               <td className="w-44 border-b border-line p-4" />
               {chosen.map((p) => (
                 <th key={p.slug} scope="col" className="border-b border-l border-line p-4 align-top">
-                  <ProjectArt slug={p.slug} category={p.category} className="mb-3 aspect-[16/9] rounded-xl" label="" />
+                  <div className="relative mb-3 aspect-[16/9] overflow-hidden rounded-xl"><Image src={projectPhoto(p.slug, p.category).src} alt="" fill sizes="280px" className="object-cover" /></div>
                   <Link href={`/projects/${p.slug}`} className="font-display text-lg font-semibold leading-snug hover:underline">{p.title}</Link>
                   <button type="button" onClick={() => compare.remove(p.slug)} className="t-meta mt-2 block text-muted underline">Remove</button>
                 </th>

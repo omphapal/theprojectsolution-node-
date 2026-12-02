@@ -28,8 +28,6 @@ export const ABOUT = {
   body: "The Project Solution is a team of software developers, electronics engineers and trainers who help final year students of Computer Engineering, IT, AI & DS, E&TC, Diploma, BCA and MCA complete their academic projects with confidence.",
 };
 
-export const whatsappLink = (message: string, number = CONTACT.whatsapp) =>
-  `https://wa.me/${number.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
 
 export type NavItem = { label: string; href: string; menu?: "explore" | "learn" };
 export const NAV: NavItem[] = [

@@ -6,16 +6,16 @@ export function JsonLd({ data }: { data: unknown }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
 
-export function Breadcrumbs({ items }: { items: { name: string; path: string }[] }) {
+export function Breadcrumbs({ items, dark }: { items: { name: string; path: string }[]; dark?: boolean }) {
   const all = [{ name: "Home", path: "/" }, ...items];
   return (
     <>
-      <nav aria-label="Breadcrumb" className="container-x pt-6 text-sm text-muted">
+      <nav aria-label="Breadcrumb" className={`container-x relative z-10 pt-6 text-sm ${dark ? "text-white/70" : "text-muted"}`}>
         <ol className="flex flex-wrap items-center gap-1.5">
           {all.map((it, i) => (
             <li key={it.path} className="flex items-center gap-1.5">
               {i > 0 && <ChevronRight size={14} aria-hidden />}
-              {i === all.length - 1 ? <span aria-current="page" className="text-ink">{it.name}</span> : <Link className="underline-offset-4 hover:text-ink hover:underline" href={it.path}>{it.name}</Link>}
+              {i === all.length - 1 ? <span aria-current="page" className={dark ? "text-white" : "text-ink"}>{it.name}</span> : <Link className={`underline-offset-4 hover:underline ${dark ? "hover:text-white" : "hover:text-ink"}`} href={it.path}>{it.name}</Link>}
             </li>
           ))}
         </ol>
@@ -65,11 +65,18 @@ export function ArrowLink({ href, children, dark }: { href: string; children: Re
 
 export function PageHero({ eyebrow, title, lead, children }: { eyebrow?: string; title: React.ReactNode; lead?: string; children?: React.ReactNode }) {
   return (
-    <header className="container-x pb-10 pt-8 md:pb-14 md:pt-12">
-      {eyebrow && <p className="t-meta mb-4 text-plum">{eyebrow}</p>}
-      <h1 className="t-h1 max-w-4xl">{title}</h1>
-      {lead && <p className="t-lead mt-5">{lead}</p>}
-      {children}
+    <header className="relative isolate">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 -z-10 h-[34rem] overflow-hidden">
+        <div className="aurora aurora-a left-[-6%] top-10 h-80 w-80 bg-[#7b3fe4]/35" />
+        <div className="aurora aurora-b right-[4%] top-0 h-72 w-96 bg-[#22c7e8]/30" />
+        <div className="aurora aurora-c left-[40%] top-40 h-64 w-72 bg-[#ff6a63]/22" />
+      </div>
+      <div className="container-x pb-10 pt-8 md:pb-14 md:pt-12">
+        {eyebrow && <p className="glass-light t-meta mb-5 inline-flex !rounded-full px-3.5 py-1.5 font-medium text-violet-ink">{eyebrow}</p>}
+        <h1 className="t-h1 max-w-4xl">{title}</h1>
+        {lead && <p className="t-lead mt-5">{lead}</p>}
+        {children}
+      </div>
     </header>
   );
 }

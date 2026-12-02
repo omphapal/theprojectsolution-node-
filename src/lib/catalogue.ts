@@ -1,6 +1,7 @@
 import raw from "@/data/catalogue.json";
 import type { Project } from "@/lib/api/types";
 import { isHardware, techsFor } from "@/lib/tech";
+import { photoFor, type Photo } from "@/data/photos";
 
 /**
  * The project catalogue.
@@ -22,17 +23,17 @@ export type CatalogueProject = Project & {
   origin: "live-site" | "api";
 };
 
-export type Track = { key: string; label: string; color: string; soft: string; text: string };
+export type Track = { key: string; label: string; color: string; soft: string; text: string; grad: string };
 
 /** Colour coding for project tracks, derived from the live brand palette. */
 export const TRACKS: Record<string, Track> = {
-  android: { key: "android", label: "Android", color: "#e66c4f", soft: "#fdebe4", text: "#9a3a22" },
-  python: { key: "python", label: "Python", color: "#c9971f", soft: "#fbf1d6", text: "#7a5608" },
-  web: { key: "web", label: "Web Development", color: "#345fe9", soft: "#e6ecfd", text: "#2346b8" },
-  "ai-ml": { key: "ai-ml", label: "AI / ML", color: "#702b70", soft: "#f4e5f2", text: "#702b70" },
-  iot: { key: "iot", label: "IoT", color: "#087f66", soft: "#ddf1ea", text: "#066552" },
-  blockchain: { key: "blockchain", label: "Blockchain", color: "#3b2a45", soft: "#ece6ef", text: "#3b2a45" },
-  other: { key: "other", label: "Engineering", color: "#5f5763", soft: "#eee8ea", text: "#4a434d" },
+  android: { key: "android", label: "Android", color: "#ff6a63", soft: "#ffe9e7", text: "#b3322f", grad: "linear-gradient(135deg,#ff6a63,#f2508f)" },
+  python: { key: "python", label: "Python", color: "#f5a623", soft: "#fdf2d8", text: "#8a5a00", grad: "linear-gradient(135deg,#f5c04e,#ff8a3d)" },
+  web: { key: "web", label: "Web Development", color: "#3b6cff", soft: "#e7edff", text: "#2448c8", grad: "linear-gradient(135deg,#3b6cff,#22c7e8)" },
+  "ai-ml": { key: "ai-ml", label: "AI / ML", color: "#7b3fe4", soft: "#efe7fe", text: "#6528d4", grad: "linear-gradient(135deg,#7b3fe4,#f2508f)" },
+  iot: { key: "iot", label: "IoT", color: "#12b5c9", soft: "#dcf6fa", text: "#08718f", grad: "linear-gradient(135deg,#22c7e8,#0f9d7a)" },
+  blockchain: { key: "blockchain", label: "Blockchain", color: "#4b3fd6", soft: "#e9e7fb", text: "#3c30c0", grad: "linear-gradient(135deg,#4b3fd6,#580070)" },
+  other: { key: "other", label: "Engineering", color: "#702b70", soft: "#f3e6f4", text: "#702b70", grad: "linear-gradient(135deg,#702b70,#7b3fe4)" },
 };
 
 export function trackOf(category?: string): Track {
@@ -125,4 +126,16 @@ export function toDiscovery(list: CatalogueProject[]): DiscoveryItem[] {
       order: i,
     };
   });
+}
+
+/**
+ * Representative photo for a project: the nth project of a track gets the nth photo of that
+ * track's pool (catalogue order), so neighbouring cards differ. API projects with their own
+ * thumbnail never use this.
+ */
+export function projectPhoto(slug: string, category?: string): Photo {
+  const track = trackOf(category).key;
+  const sameTrack = LIVE_CATALOGUE.filter((p) => trackOf(p.category).key === track);
+  const n = sameTrack.findIndex((p) => p.slug === slug);
+  return photoFor(slug, track, n >= 0 ? n : undefined);
 }

@@ -6,7 +6,8 @@ import { z } from "zod";
 import Link from "next/link";
 import { api } from "@/lib/api/client";
 import { E } from "@/lib/api/endpoints";
-import { whatsappLink } from "@/lib/site";
+import { waUrl } from "@/lib/whatsapp";
+import { useWhatsAppNumber } from "@/components/whatsapp/WhatsApp";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Please enter your name"),
@@ -33,6 +34,7 @@ function Field({ id, label, children, error, optional }: { id: string; label: st
 
 export default function EnquiryForm({ branches, projectSlug, subject }: { branches: Opt[]; domains?: Opt[]; projectSlug?: string; subject?: string }) {
   const { register, handleSubmit, getValues, formState: { errors, isSubmitting }, reset } = useForm<V>({ resolver: zodResolver(schema), defaultValues: { consent: false } });
+  const waNumber = useWhatsAppNumber();
   const [state, setState] = useState<{ kind: "idle" } | { kind: "ok"; ref?: string } | { kind: "error"; msg: string }>({ kind: "idle" });
 
   async function onSubmit(v: V) {
@@ -83,7 +85,7 @@ export default function EnquiryForm({ branches, projectSlug, subject }: { branch
         <div role="alert" className="rounded-xl border border-coral/40 bg-coral-soft p-4 text-sm sm:col-span-2">
           <p className="font-semibold text-coral-ink">We couldn&rsquo;t send your enquiry: {state.msg}</p>
           <p className="mt-1 text-ink-2">Your details are still in the form. You can try again, or send the same message on WhatsApp.</p>
-          <a href={whatsappLink(fallbackMsg())} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-sm mt-3">Send on WhatsApp instead</a>
+          <a href={waUrl(fallbackMsg(), waNumber)} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-sm mt-3">Send on WhatsApp instead</a>
         </div>
       )}
       <div className="sm:col-span-2"><button className="btn btn-primary w-full sm:w-auto" disabled={isSubmitting}>{isSubmitting ? "Sending…" : "Send enquiry"}</button></div>

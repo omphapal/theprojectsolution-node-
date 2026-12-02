@@ -134,3 +134,32 @@ Lighthouse was not available and was not run. The previous build was not measure
 Result after fixes: **no hydration errors, console errors or warnings** on any route or interaction. Remaining log entries are expected: the browser logs the intentional 404 page, and the admin's `/backend/auth/*` calls fail because the Spring API isn't running.
 
 The e2e route tests now also fail on any console error (which catches production hydration errors #418/#423). Re-run: **47 passed**.
+
+## 7. Visual redesign ("Liquid Glass Lab") — verification, 2 December 2026
+
+All of the following were executed against the production build (`next start`, port 3101) unless noted.
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | ✅ Pass |
+| `npx next build` | ✅ Pass |
+| Playwright `e2e/site.spec.ts` | ✅ **58 passed, 0 failed** (1.6 min) — the 47 earlier tests plus 11 new ones: homepage WhatsApp links (all direct `wa.me` with messages), every project card names its own project, context messages on project page / floating button / services / contact / Finder results, mobile contact bar, no broken images on 6 routes, WebGL mounts on desktop only (not on mobile or reduced motion) |
+| axe (WCAG 2.2 A/AA, 9 routes incl. glass and gradient pages) | ✅ No serious/critical violations |
+| Dev-mode console crawl (`npm run qa:console`, 38 routes × 2 widths + interactions) | ✅ No hydration errors, no app console errors. Remaining: intentional 404; offline-API noise; `THREE.Clock` deprecation emitted inside React Three Fiber (upstream); headless software-GL "GPU stall due to ReadPixels" during environment-map generation |
+| Overflow at 360/390px | ✅ 0px on all checked routes (two mobile overflows found and fixed: implicit grid columns sized by `truncate` text) |
+
+**Fixed during this verification:** 3D glass shapes overlapping the hero text (resized and confined), a floating badge overlapping the preview card, empty space in bento compact cards (new "split" card), `<div>` inside `<ol>` (invalid HTML), deprecated `priority` on `next/image` (→ `preload` + `loading="eager"`), deprecated `iridescenceThicknessRange` (three r187), the Next.js warning that the project-page LCP image was lazy, and the WhatsApp green and gradient blue end failing 4.5:1 contrast.
+
+**Lab performance (390px, 4× CPU throttle, local):**
+
+| Route | LCP | CLS | JS |
+|---|---:|---:|---:|
+| `/` | 1.90–2.03 s | 0.000 | 143 KB |
+| `/projects` | 0.44 s | 0.000 | 143 KB |
+| `/projects/smart-irrigation-system-esp32` | 0.60 s | 0.000 | 143 KB |
+| `/finder` | 0.39 s | 0.000 | 143 KB |
+| `/technologies` | 0.41 s | 0.000 | 143 KB |
+
+One homepage run recorded **CLS 0.549**. It could not be reproduced: three repeat runs and a cold-cache server restart (layout-shift observer with sources) all measured 0.000. It is recorded here as an unexplained single observation; monitor field CLS after deployment. Homepage LCP rose from ~1.1 s to ~2.0 s because the hero now has a real photograph.
+
+**Not tested:** browsers other than Chromium, real devices, a live WhatsApp send (links verified by URL and message, not by opening WhatsApp), and WebGL on real GPUs (headless uses software rendering).

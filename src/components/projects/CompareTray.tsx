@@ -9,7 +9,7 @@ export default function CompareTray({ items }: { items: { slug: string; title: s
   const chosen = compare.items.map((s) => items.find((p) => p.slug === s)).filter((p): p is { slug: string; title: string } => !!p);
   if (!chosen.length) return null;
   return (
-    <div role="region" aria-label="Comparison tray" className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-3xl pr-16 sm:pr-20">
+    <div role="region" aria-label="Comparison tray" className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-3xl md:bottom-6 md:pr-20">
       <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-ink p-2.5 pl-4 text-white shadow-2xl">
         <p className="t-meta mr-1 text-white/70">Compare {chosen.length}/{compare.max}</p>
         <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5">

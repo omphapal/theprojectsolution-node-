@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import ProjectCard from "@/components/projects/ProjectCard";
+import { WhatsAppCTA } from "@/components/whatsapp/WhatsApp";
 import type { DiscoveryItem } from "@/lib/catalogue";
 import { TECH } from "@/lib/tech";
 import { BRANCH_OPTIONS, BUILDS, EXPERIENCE, INTERESTS, INTEREST_TOPIC_CATEGORIES, LANGUAGE_OPTIONS, LEVELS, matchProjects, type FinderAnswers } from "@/lib/finder";
@@ -20,9 +21,10 @@ const STEPS: Step[] = [
   { key: "build", title: "Software-only, or with hardware?", help: "Hardware projects need components such as boards and sensors.", options: BUILDS },
 ];
 
-export default function ProjectFinder({ items }: { items: DiscoveryItem[] }) {
-  const [a, setA] = useState<FinderAnswers>(EMPTY);
-  const [step, setStep] = useState(0);
+export default function ProjectFinder({ items, initialLevel }: { items: DiscoveryItem[]; initialLevel?: string }) {
+  const startLevel = LEVELS.some((l) => l.v === initialLevel) ? initialLevel! : "";
+  const [a, setA] = useState<FinderAnswers>({ ...EMPTY, level: startLevel });
+  const [step, setStep] = useState(startLevel ? 1 : 0);
   const done = step >= STEPS.length;
   const headRef = useRef<HTMLHeadingElement>(null);
   const mounted = useRef(false);
@@ -52,7 +54,8 @@ export default function ProjectFinder({ items }: { items: DiscoveryItem[] }) {
             <h2 ref={headRef} tabIndex={-1} className="t-h2 outline-none">{results.length ? `${results.length} project${results.length === 1 ? "" : "s"} fit your answers` : "No close match in the catalogue"}</h2>
             <p className="mt-2 text-ink-2">Ranked by how many of your answers each project matches. Every reason comes from the project&rsquo;s listed track, branch and technologies.</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {results.length > 0 && <WhatsAppCTA ctx={{ kind: "finder", titles: results.slice(0, 3).map((m) => m.p.title) }} label="Discuss my matches on WhatsApp" />}
             <button type="button" className="btn btn-ghost" onClick={() => setStep(STEPS.length - 1)}><ArrowLeft size={17} aria-hidden /> Change answers</button>
             <button type="button" className="btn btn-ghost" onClick={() => { setA(EMPTY); setStep(0); }}><RotateCcw size={17} aria-hidden /> Start over</button>
           </div>
@@ -105,7 +108,7 @@ export default function ProjectFinder({ items }: { items: DiscoveryItem[] }) {
   }
 
   return (
-    <div className="sheet mx-auto max-w-3xl overflow-hidden">
+    <div className="glass-light mx-auto max-w-3xl overflow-hidden">
       <div className="h-1.5 bg-paper-2" role="progressbar" aria-label="Finder progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}>
         <div className="h-full bg-plum transition-[width] duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
       </div>

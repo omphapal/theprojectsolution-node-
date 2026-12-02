@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { BookOpen, Check, Cpu, GraduationCap, Hammer, MessageCircleQuestion, Package, Wrench } from "lucide-react";
-import ProjectArt from "@/components/ui/ProjectArt";
 import FaqList from "@/components/ui/Faq";
 import { Breadcrumbs, JsonLd } from "@/components/ui/Bits";
 import ProjectCard from "@/components/projects/ProjectCard";
@@ -11,9 +10,11 @@ import CompareTray from "@/components/projects/CompareTray";
 import { RecentlyExplored, TrackView } from "@/components/projects/RecentTracker";
 import ModelStage from "@/components/three/ModelStage";
 import { getCatalogue, getCatalogueProject } from "@/lib/projects-data";
-import { profileOf, trackOf } from "@/lib/catalogue";
+import { profileOf, projectPhoto, trackOf } from "@/lib/catalogue";
+import ParallaxPhoto from "@/components/fx/ParallaxPhoto";
+import { WhatsAppCTA } from "@/components/whatsapp/WhatsApp";
 import { faqJsonLd, meta } from "@/lib/seo";
-import { abs, whatsappLink } from "@/lib/site";
+import { abs } from "@/lib/site";
 
 type P = { params: Promise<{ slug: string }> };
 
@@ -56,6 +57,7 @@ export default async function ProjectDetail({ params }: P) {
     notFound();
   }
   const t = trackOf(p.category);
+  const photo = projectPhoto(p.slug, p.category);
   const prof = profileOf(p);
   const learn = [...new Set(prof.techs.flatMap((x) => x.learn))].slice(0, 10);
   const before = [...new Set(prof.techs.flatMap((x) => x.before))];
@@ -71,7 +73,6 @@ export default async function ProjectDetail({ params }: P) {
     .filter((x) => x.slug !== p.slug)
     .map((x) => ({ x, score: (trackOf(x.category).key === t.key ? 2 : 0) + profileOf(x).techs.filter((a) => prof.techs.some((b) => b.slug === a.slug)).length }))
     .filter((r) => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 3).map((r) => r.x);
-  const waMsg = `Hi, I want details about ${p.title}`;
   const toc = [
     ["build", "What you'll build"], ["get", "What you get"], ["stack", "Technology stack"], ["learn", "What you'll learn"],
     ["need", "What you need"], ["before", "Before you start"], ["viva", "Viva preparation"],
@@ -80,34 +81,40 @@ export default async function ProjectDetail({ params }: P) {
   return (
     <>
       <TrackView slug={p.slug} />
-      <Breadcrumbs items={[{ name: "Explore projects", path: "/projects" }, ...(p.category ? [{ name: p.category, path: `/projects?track=${t.key}` }] : []), { name: p.title, path: `/projects/${p.slug}` }]} />
-
-      <header className="container-x grid gap-10 pb-10 pt-8 lg:grid-cols-[1.25fr_1fr] lg:items-center">
-        <div>
-          <p className="t-meta flex flex-wrap items-center gap-2">
-            <span className="rounded-md px-2 py-1 font-medium" style={{ background: t.soft, color: t.text }}>{p.category ?? t.label}</span>
-            {p.branch && <span className="text-muted">{p.branch}</span>}
-            <span className="text-muted">· {prof.build}</span>
-          </p>
-          <h1 className="t-h1 mt-5">{p.title}</h1>
-          {p.abstract && <p className="t-lead mt-5">{p.abstract}</p>}
-          <ul className="mt-6 flex flex-wrap gap-1.5" aria-label="Technologies">{(p.technologies ?? []).map((x) => <li key={x} className="tag !min-h-8 !text-[0.8rem]">{x}</li>)}</ul>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a href={whatsappLink(waMsg)} target="_blank" rel="noopener noreferrer" className="btn btn-wa">Enquire on WhatsApp</a>
-            <Link href={`/contact?project=${encodeURIComponent(p.slug)}`} className="btn btn-ghost">Send an enquiry</Link>
-            <ProjectActions slug={p.slug} title={p.title} />
+      <section className="stage grain on-dark relative -mt-[var(--header-h)] overflow-hidden pt-[var(--header-h)]" aria-labelledby="project-title">
+        <ParallaxPhoto src={p.thumbnailUrl ?? photo.src} alt="" priority className="opacity-55" />
+        <div aria-hidden className="absolute inset-0 opacity-70 mix-blend-multiply" style={{ background: t.grad }} />
+        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,8,32,.35),rgba(11,8,32,.55)_50%,rgba(11,8,32,.95))]" />
+        <Breadcrumbs dark items={[{ name: "Explore projects", path: "/projects" }, ...(p.category ? [{ name: p.category, path: `/projects?track=${t.key}` }] : []), { name: p.title, path: `/projects/${p.slug}` }]} />
+        <div className="container-x relative z-10 grid gap-8 pb-14 pt-10 lg:grid-cols-[1.35fr_1fr] lg:items-end lg:pb-20 lg:pt-20">
+          <div>
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="glass t-meta inline-flex items-center gap-2 !rounded-full px-3 py-1.5 font-medium"><span className="h-2 w-2 rounded-full" style={{ background: t.color }} aria-hidden />{p.category ?? t.label}</span>
+              {p.branch && <span className="glass t-meta !rounded-full px-3 py-1.5">{p.branch}</span>}
+              <span className="glass t-meta !rounded-full px-3 py-1.5">{prof.build}</span>
+            </p>
+            <h1 id="project-title" className="t-h1 mt-6 max-w-3xl">{p.title}</h1>
+            {p.abstract && <p className="t-lead mt-5 !text-white/85">{p.abstract}</p>}
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <WhatsAppCTA ctx={{ kind: "project", title: p.title }} label="Ask about this project" size="lg" />
+              <Link href={`/contact?project=${encodeURIComponent(p.slug)}`} className="btn btn-glass btn-lg">Send an enquiry</Link>
+              <ProjectActions slug={p.slug} title={p.title} tone="glass" />
+            </div>
+          </div>
+          <div className="glass p-5 sm:p-6" data-spotlight>
+            <p className="t-kicker relative z-10 text-cyan">Technology stack</p>
+            <ul className="relative z-10 mt-3 flex flex-wrap gap-1.5" aria-label="Technologies">{(p.technologies ?? []).map((x) => <li key={x} className="tag tag-glass !min-h-8 !text-[0.8rem]">{x}</li>)}</ul>
+            {!!p.features?.length && (
+              <>
+                <p className="t-kicker relative z-10 mt-5 text-cyan">Key features</p>
+                <ul className="relative z-10 mt-2 space-y-1.5 text-white/90">{p.features.slice(0, 4).map((x) => <li key={x} className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-[#4ade80]" aria-hidden />{x}</li>)}</ul>
+              </>
+            )}
+            <div className="relative z-10 mt-5 border-t border-white/15 pt-4"><WhatsAppCTA ctx={{ kind: "customise", title: p.title }} label="Customise it for my college" variant="link" className="!text-[#6ee7a0]" /></div>
           </div>
         </div>
-        {p.thumbnailUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.thumbnailUrl} alt={p.thumbnailAlt || `${p.title}`} className="sheet aspect-[4/3] w-full object-cover" />
-        ) : (
-          <figure>
-            <ProjectArt slug={p.slug} category={p.category} className="sheet aspect-[4/3]" label={`Illustration representing ${p.title}`} />
-            <figcaption className="t-meta mt-2 text-muted">Illustration — not a screenshot of the delivered project.</figcaption>
-          </figure>
-        )}
-      </header>
+        {!p.thumbnailUrl && <p className="container-x t-meta relative z-10 pb-4 text-white/60">Representative photo — not a picture of the delivered project. <Link href="/credits" className="underline">Image credits</Link></p>}
+      </section>
 
       <div className="container-x grid gap-12 pb-20 lg:grid-cols-[1fr_17rem]">
         <div className="min-w-0 space-y-12">
@@ -207,10 +214,11 @@ export default async function ProjectDetail({ params }: P) {
               <p className="t-meta mb-2 text-muted">On this page</p>
               <ul>{toc.map(([id, l]) => <li key={id}><a href={`#${id}`} className="flex min-h-9 items-center text-[0.95rem] hover:text-plum">{l}</a></li>)}</ul>
             </nav>
-            <div className="rounded-2xl bg-night p-5 text-white on-dark">
+            <div className="stage on-dark overflow-hidden rounded-2xl p-5 text-white">
               <p className="font-display text-lg font-semibold leading-tight">Want this project, or a version of it?</p>
               <p className="mt-2 text-sm text-white/75">Ask about customisation, setup and documentation.</p>
-              <Link href={`/custom-project?base=${encodeURIComponent(p.slug)}`} className="btn btn-sm mt-4 w-full bg-saffron text-ink hover:bg-[#f0c75a]">Request customisation</Link>
+              <WhatsAppCTA ctx={{ kind: "customise", title: p.title }} label="Customise on WhatsApp" size="sm" className="mt-4 w-full" />
+              <Link href={`/custom-project?base=${encodeURIComponent(p.slug)}`} className="btn btn-glass btn-sm mt-2 w-full">Send a custom brief</Link>
             </div>
           </div>
         </aside>

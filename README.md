@@ -36,7 +36,7 @@ Node 22+. The site works without the API: the published live-site catalogue (`sr
 
 ## Documentation
 
-`docs/WEBSITE_AUDIT.md` · `docs/REDESIGN_PLAN.md` · `docs/DESIGN_SYSTEM.md` · `docs/IMAGE_AND_ASSET_LICENSES.md` · `docs/IMPLEMENTATION_REPORT.md` · `docs/TEST_REPORT.md` · backend: `backend/README.md`, `docs/BACKEND_IMPLEMENTATION_REPORT.md`.
+`docs/VISUAL_REDESIGN.md` · `docs/WEBSITE_AUDIT.md` · `docs/REDESIGN_PLAN.md` · `docs/DESIGN_SYSTEM.md` · `docs/IMAGE_AND_ASSET_LICENSES.md` · `docs/IMPLEMENTATION_REPORT.md` · `docs/TEST_REPORT.md` · backend: `backend/README.md`, `docs/BACKEND_IMPLEMENTATION_REPORT.md`.
 
 ## Before launch (needs the business)
 

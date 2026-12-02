@@ -46,7 +46,7 @@ export default function SiteSearch({ index }: { index: SearchEntry[] }) {
   return (
     <>
       <button ref={triggerRef} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Search projects, technologies and guides"
-        className="flex h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-3 text-sm text-muted transition-colors hover:border-ink hover:text-ink 2xl:w-52">
+        className="flex h-11 items-center gap-2 rounded-xl border border-line-strong bg-white/70 px-3 text-sm text-muted transition-colors hover:border-ink hover:text-ink 2xl:w-52">
         <Search size={17} aria-hidden /> <span className="hidden 2xl:inline">Search…</span>
         <kbd className="t-meta ml-auto hidden rounded border border-line px-1.5 text-[0.68rem] 2xl:inline">/</kbd>
       </button>

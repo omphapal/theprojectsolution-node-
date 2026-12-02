@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui/Bits";
-import { PROCESS, SERVICES, whatsappLink } from "@/lib/site";
+import { PROCESS, SERVICES } from "@/lib/site";
+import { WhatsAppCTA } from "@/components/whatsapp/WhatsApp";
 import { GUIDES } from "@/lib/guides";
 import { meta } from "@/lib/seo";
 
@@ -39,7 +40,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
         <h1 className="t-h1 mt-4 max-w-3xl">{s.title}</h1>
         <p className="t-lead mt-5">{s.summary}</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <a href={whatsappLink(`Hi, I want details about ${s.title}.`)} target="_blank" rel="noopener noreferrer" className="btn btn-wa">Ask on WhatsApp</a>
+          <WhatsAppCTA ctx={s.slug === "documentation" ? { kind: "support" } : { kind: "service", title: s.title }} label="Ask on WhatsApp" />
           <Link href={`/contact?service=${s.slug}`} className="btn btn-ghost">Send an enquiry</Link>
           {s.slug === "final-year-projects" || s.slug === "mini-projects" ? <Link href="/projects" className="btn btn-ghost">Browse projects</Link> : null}
         </div>
