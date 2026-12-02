@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#355B45">
+<title>Fake News Detection using NLP | The Project Solution</title>
+<meta name="description" content="Classifies news articles as real or fake using natural language processing techniques.">
+<link rel="canonical" href="https://www.yourdomain.com/project.php">
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg?v=20261130">
+
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.yourdomain.com/project.php">
+<meta property="og:title" content="Fake News Detection using NLP | The Project Solution">
+<meta property="og:description" content="Classifies news articles as real or fake using natural language processing techniques.">
+<meta property="og:image" content="https://www.yourdomain.com/assets/img/og-default.svg">
+<meta property="og:site_name" content="The Project Solution">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fake News Detection using NLP | The Project Solution">
+<meta name="twitter:description" content="Classifies news articles as real or fake using natural language processing techniques.">
+<meta name="twitter:image" content="https://www.yourdomain.com/assets/img/og-default.svg">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Lora:wght@500;600;700&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css?v=20261130-mobile">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"The Project Solution","url":"https://www.yourdomain.com/","potentialAction":{"@type":"SearchAction","target":"https://www.yourdomain.com/projects.php?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.yourdomain.com/"}]}</script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<div class="topbar">
+  <div class="container topbar-inner">
+    <a href="tel:+917030464000" class="topbar-link">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      <span>+91 7030464000</span>
+    </a>
+    <a href="mailto:contact@theprojectsolution.in" class="topbar-link hide-sm">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+      <span>contact@theprojectsolution.in</span>
+    </a>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="/" class="logo">
+      <span class="logo-mark" aria-hidden="true"><img src="/assets/img/project-solution-mark.png" alt=""></span>
+      <span class="logo-text">The Project <strong>Solution</strong></span>
+    </a>
+
+    <button type="button" class="nav-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="main-nav">
+      <svg class="icon-menu" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      <svg class="icon-close" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+
+    <nav id="main-nav" class="main-nav" aria-label="Primary navigation">
+      <a href="/" class="nav-link ">Home</a>
+      <div class="dropdown">
+        <a href="/projects.php" class="nav-link active">
+          Projects
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </a>
+        <button type="button" class="dropdown-toggle" aria-label="Show project branches" aria-expanded="false" aria-controls="project-branches-menu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="dropdown-menu" id="project-branches-menu">
+                      <a href="/projects.php?branch=computer-it">Computer / IT</a>
+                      <a href="/projects.php?branch=ai-ml-ds">AI-ML &amp; Data Science</a>
+                      <a href="/projects.php?branch=electronics-telecom">Electronics &amp; Telecom</a>
+                      <a href="/projects.php?branch=electrical">Electrical</a>
+                      <a href="/projects.php?branch=instrumentation">Instrumentation</a>
+                      <a href="/projects.php?branch=other">Other</a>
+                    <a href="/projects.php" class="dropdown-all">All Engineering Projects</a>
+        </div>
+      </div>
+      <a href="/services.php" class="nav-link ">Services</a>
+      <a href="/about.php" class="nav-link ">About</a>
+      <a href="/contact.php" class="nav-link ">Contact</a>
+      <a href="/contact.php" class="btn btn-accent btn-sm nav-cta">Get Project</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main-content" tabindex="-1">
+
+<section class="page-hero">
+  <div class="container">
+    <p class="crumbs"><a href="/">Home</a> / <a href="/projects.php?cat=ai-ml">AI / ML</a> / Project</p>
+    <h1>Fake News Detection using NLP</h1>
+    <p>Python, NLTK, TF-IDF, Logistic Regression</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container detail-grid">
+    <div class="detail-main">
+      <div class="detail-image">
+                  <span class="thumb-icon big">🤖</span>
+              </div>
+
+      <h2>Abstract</h2>
+      <p>Classifies news articles as real or fake using natural language processing techniques.</p>
+
+              <h2>Key Features</h2>
+        <ul class="ticks"><li>Text cleaning pipeline</li><li>TF-IDF vectorisation</li><li>Web interface</li><li>Model comparison</li></ul>
+      
+              <h2>What You Get</h2>
+        <ul class="ticks"><li>Full source code</li><li>Dataset</li><li>Project report</li><li>PPT presentation</li></ul>
+      
+      <h2>Technology Used</h2>
+      <div class="chip-row">
+                  <span class="chip">Python</span>
+                  <span class="chip">NLTK</span>
+                  <span class="chip">TF-IDF</span>
+                  <span class="chip">Logistic Regression</span>
+              </div>
+    </div>
+
+    <aside class="detail-side">
+      <div class="side-card">
+        <div class="side-price">

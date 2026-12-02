@@ -1,0 +1,9 @@
+
+/* Chromatic Atelier: warm editorial canvas, deep plum and composed colour. */
+:root {
+  --bg:#f5efe5; --surface:#fffaf2; --surface-alt:#eee5ec; --text:#241d2b;
+  --text-secondary:#463d49; --muted:#68606b; --border:#e1d4dc; --border-strong:#cdbacb;
+  --accent:#702b70; --accent-hover:#511b55; --accent-soft:#f2e3f0; --accent-border:#d8b6d2;
+  --warm:#e66c4f; --warm-soft:#fff0e6; --warm-border:#edc2aa; --warm-text:#88402f;
+  --brand-emerald:#087f66; --brand-cobalt:#345fe9; --brand-coral:#ff6a63; --brand-saffron:#e7b943;
+}

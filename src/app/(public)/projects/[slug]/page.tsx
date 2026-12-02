@@ -1,95 +1,234 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import Photo, { projectPhotoSlot } from "@/components/ui/Photo";
+import { BookOpen, Check, Cpu, GraduationCap, Hammer, MessageCircleQuestion, Package, Wrench } from "lucide-react";
+import ProjectArt from "@/components/ui/ProjectArt";
 import FaqList from "@/components/ui/Faq";
-import { Breadcrumbs, JsonLd, Unavailable } from "@/components/ui/Bits";
+import { Breadcrumbs, JsonLd } from "@/components/ui/Bits";
 import ProjectCard from "@/components/projects/ProjectCard";
+import ProjectActions from "@/components/projects/ProjectActions";
+import CompareTray from "@/components/projects/CompareTray";
+import { RecentlyExplored, TrackView } from "@/components/projects/RecentTracker";
 import ModelStage from "@/components/three/ModelStage";
-import { api } from "@/lib/api/client";
-import { E } from "@/lib/api/endpoints";
-import { getProject, normalizeList } from "@/lib/api/services";
-import type { Project } from "@/lib/api/types";
+import { getCatalogue, getCatalogueProject } from "@/lib/projects-data";
+import { profileOf, trackOf } from "@/lib/catalogue";
 import { faqJsonLd, meta } from "@/lib/seo";
-import { abs, slugify } from "@/lib/site";
+import { abs, whatsappLink } from "@/lib/site";
 
 type P = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { slug } = await params;
-  const r = await getProject(slug);
-  if (!r.ok) return { title: "Project", robots: { index: false } };
-  const p = r.data;
-  const description = p.metaDescription ?? p.abstract ?? `Details, technology stack and requirements for ${p.title}.`;
+  const { project: p } = await getCatalogueProject(slug);
+  // Resolve 404 here (before streaming starts) so the status is a real 404. If the API is down, captured
+  // live-site projects still render; an unknown slug is a 404 rather than a soft-200 "unavailable" page.
+  if (!p) notFound();
+  const description = p.metaDescription ?? `${p.abstract ?? ""} Technologies: ${(p.technologies ?? []).join(", ")}.`.trim();
   return {
-    ...meta({ title: p.seoTitle ?? p.title, description, path: `/projects/${p.slug}`, image: p.thumbnailUrl }),
+    ...meta({ title: p.seoTitle ?? `${p.title} — Final Year Project`, description, path: `/projects/${p.slug}`, image: p.thumbnailUrl }),
     ...(p.canonicalUrl ? { alternates: { canonical: p.canonicalUrl } } : {}),
   };
 }
 
-function List({ title, items }: { title: string; items?: string[] }) {
-  if (!items?.length) return null;
-  return (<section><h2 className="text-2xl">{title}</h2><ul className="mt-4 space-y-2.5">{items.map((i) => <li key={i} className="flex gap-3 text-slate-soft"><span className="mt-2.5 h-1 w-3 shrink-0 bg-signal" aria-hidden />{i}</li>)}</ul></section>);
+function Block({ id, icon, title, note, children }: { id: string; icon: React.ReactNode; title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-28 border-t border-line pt-10">
+      <div className="flex items-center gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-plum-soft text-plum" aria-hidden>{icon}</span>
+        <h2 id={`${id}-h`} className="t-h3 !text-[1.6rem]">{title}</h2>
+      </div>
+      {note && <p className="t-meta mt-3 text-muted">{note}</p>}
+      <div className="mt-5">{children}</div>
+    </section>
+  );
 }
+
+const Ticks = ({ items }: { items: string[] }) => (
+  <ul className="grid gap-2.5 sm:grid-cols-2">
+    {items.map((i) => <li key={i} className="flex gap-3 rounded-xl border border-line bg-card px-4 py-3"><Check size={18} className="mt-0.5 shrink-0 text-plum" aria-hidden />{i}</li>)}
+  </ul>
+);
 
 export default async function ProjectDetail({ params }: P) {
   const { slug } = await params;
-  const r = await getProject(slug);
-  if (!r.ok) {
-    if (r.status === 404) notFound();
-    return <div className="container-x py-24"><Unavailable what="This project" /></div>;
+  const [{ project: p }, catalogue] = await Promise.all([getCatalogueProject(slug), getCatalogue()]);
+  if (!p) {
+    notFound();
   }
-  const p = r.data;
-  const rel = await api.get<unknown>(E.relatedProjects(p.slug));
-  const related = rel.ok ? normalizeList<Project>(rel.data).slice(0, 3) : [];
+  const t = trackOf(p.category);
+  const prof = profileOf(p);
+  const learn = [...new Set(prof.techs.flatMap((x) => x.learn))].slice(0, 10);
+  const before = [...new Set(prof.techs.flatMap((x) => x.before))];
+  const setup = [...new Set(prof.techs.flatMap((x) => x.setup))];
+  const kit = [...new Set(prof.techs.flatMap((x) => x.kit ?? []))];
+  const hardwareItems = p.hardware?.length ? p.hardware : (p.technologies ?? []).filter((x) => prof.techs.some((tt) => tt.hardware && tt.match.test(x)));
+  const viva = [...new Set([
+    `Explain ${p.title} in two minutes: the problem, your solution and who benefits.`,
+    ...(p.features ?? []).slice(0, 3).map((f) => `How does “${f.replace(/\.$/, "")}” work, from input to output?`),
+    ...prof.techs.slice(0, 4).map((x) => x.viva[0]),
+  ])];
+  const related = catalogue.items
+    .filter((x) => x.slug !== p.slug)
+    .map((x) => ({ x, score: (trackOf(x.category).key === t.key ? 2 : 0) + profileOf(x).techs.filter((a) => prof.techs.some((b) => b.slug === a.slug)).length }))
+    .filter((r) => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 3).map((r) => r.x);
+  const waMsg = `Hi, I want details about ${p.title}`;
+  const toc = [
+    ["build", "What you'll build"], ["get", "What you get"], ["stack", "Technology stack"], ["learn", "What you'll learn"],
+    ["need", "What you need"], ["before", "Before you start"], ["viva", "Viva preparation"],
+  ].filter(([id]) => id !== "get" || p.deliverables?.length);
 
   return (
     <>
-      <Breadcrumbs items={[{ name: "Projects", path: "/projects" }, ...(p.category && p.categorySlug ? [{ name: p.category, path: `/domains/${p.categorySlug}` }] : []), { name: p.title, path: `/projects/${p.slug}` }]} />
-      <div className="container-x grid gap-12 py-10 lg:grid-cols-[1.4fr_1fr]">
+      <TrackView slug={p.slug} />
+      <Breadcrumbs items={[{ name: "Explore projects", path: "/projects" }, ...(p.category ? [{ name: p.category, path: `/projects?track=${t.key}` }] : []), { name: p.title, path: `/projects/${p.slug}` }]} />
+
+      <header className="container-x grid gap-10 pb-10 pt-8 lg:grid-cols-[1.25fr_1fr] lg:items-center">
         <div>
-          <p className="eyebrow !text-cobalt">{[p.category, p.projectType, p.degree].filter(Boolean).join(" · ")}</p>
-          <h1 className="h2 mt-3 !text-[clamp(2rem,4.4vw,3.6rem)]">{p.title}</h1>
-          {p.abstract && <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-soft">{p.abstract}</p>}
-          <div className="mt-8"><Photo src={p.thumbnailUrl} slot={!p.thumbnailUrl ? projectPhotoSlot(p.category) : undefined} alt={p.thumbnailUrl ? p.thumbnailAlt || `${p.title} project` : `Illustrative ${p.category || "engineering"} image for ${p.title}`} subject={p.thumbnailUrl ? p.category : `Illustrative · ${p.category || "Engineering"}`} ratio="aspect-[16/9]" className="rounded-3xl" eager sizes="(min-width:1024px) 60vw, 100vw" /></div>
+          <p className="t-meta flex flex-wrap items-center gap-2">
+            <span className="rounded-md px-2 py-1 font-medium" style={{ background: t.soft, color: t.text }}>{p.category ?? t.label}</span>
+            {p.branch && <span className="text-muted">{p.branch}</span>}
+            <span className="text-muted">· {prof.build}</span>
+          </p>
+          <h1 className="t-h1 mt-5">{p.title}</h1>
+          {p.abstract && <p className="t-lead mt-5">{p.abstract}</p>}
+          <ul className="mt-6 flex flex-wrap gap-1.5" aria-label="Technologies">{(p.technologies ?? []).map((x) => <li key={x} className="tag !min-h-8 !text-[0.8rem]">{x}</li>)}</ul>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <a href={whatsappLink(waMsg)} target="_blank" rel="noopener noreferrer" className="btn btn-wa">Enquire on WhatsApp</a>
+            <Link href={`/contact?project=${encodeURIComponent(p.slug)}`} className="btn btn-ghost">Send an enquiry</Link>
+            <ProjectActions slug={p.slug} title={p.title} />
+          </div>
         </div>
-        <aside className="lg:pt-14">
-          <div className="rounded-2xl border hairline bg-ivory p-6 lg:sticky lg:top-24">
-            <h2 className="text-xl">Interested in this project?</h2>
-            <p className="mt-2 text-sm text-slate-soft">Discuss customisation, requirements and technical guidance with our team.</p>
-            <Link href={`/contact?project=${encodeURIComponent(p.slug)}`} className="btn btn-primary mt-5 w-full">Discuss This Project</Link>
-            <Link href={`/custom-project?base=${encodeURIComponent(p.slug)}`} className="btn btn-ghost mt-3 w-full">Request Customisation</Link>
-            {!!p.technologies?.length && (<><p className="eyebrow mb-3 mt-7">Technologies</p><ul className="flex flex-wrap gap-1.5">{p.technologies.map((t) => <li key={t}><Link href={`/technologies/${slugify(t)}`} className="inline-flex min-h-9 items-center rounded-full border hairline px-3 py-1 text-sm hover:border-cobalt hover:text-cobalt">{t}</Link></li>)}</ul></>)}
-            {p.branch && <p className="mt-6 text-sm"><span className="text-slate-soft">Branch: </span>{p.branch}</p>}
+        {p.thumbnailUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={p.thumbnailUrl} alt={p.thumbnailAlt || `${p.title}`} className="sheet aspect-[4/3] w-full object-cover" />
+        ) : (
+          <figure>
+            <ProjectArt slug={p.slug} category={p.category} className="sheet aspect-[4/3]" label={`Illustration representing ${p.title}`} />
+            <figcaption className="t-meta mt-2 text-muted">Illustration — not a screenshot of the delivered project.</figcaption>
+          </figure>
+        )}
+      </header>
+
+      <div className="container-x grid gap-12 pb-20 lg:grid-cols-[1fr_17rem]">
+        <div className="min-w-0 space-y-12">
+          <Block id="build" icon={<Hammer size={19} />} title="What you'll build">
+            {p.description ? <div className="max-w-3xl space-y-4 leading-relaxed text-ink-2">{p.description.split(/\n{2,}/).map((x, i) => <p key={i}>{x}</p>)}</div> : null}
+            {p.problemStatement && <><h3 className="mt-6 font-display text-lg font-semibold">Problem statement</h3><p className="mt-2 text-ink-2">{p.problemStatement}</p></>}
+            {p.proposedSolution && <><h3 className="mt-6 font-display text-lg font-semibold">Proposed solution</h3><p className="mt-2 text-ink-2">{p.proposedSolution}</p></>}
+            {!!p.features?.length && <><h3 className="mb-3 mt-6 font-display text-lg font-semibold">Key features</h3><Ticks items={p.features} /></>}
+            {!!p.objectives?.length && <><h3 className="mb-3 mt-6 font-display text-lg font-semibold">Objectives</h3><Ticks items={p.objectives} /></>}
+            {!!p.modules?.length && <><h3 className="mb-3 mt-6 font-display text-lg font-semibold">Modules</h3><Ticks items={p.modules} /></>}
+            {p.systemArchitecture && <><h3 className="mt-6 font-display text-lg font-semibold">System architecture</h3><p className="mt-2 whitespace-pre-line text-ink-2">{p.systemArchitecture}</p></>}
+          </Block>
+
+          {!!p.deliverables?.length && (
+            <Block id="get" icon={<Package size={19} />} title="What you get" note="As listed for this project. Confirm the exact package when you enquire.">
+              <Ticks items={p.deliverables} />
+            </Block>
+          )}
+
+          <Block id="stack" icon={<Cpu size={19} />} title="Technology stack">
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {(p.technologies ?? []).map((raw) => {
+                const k = prof.techs.find((x) => x.match.test(raw) && x.slug !== "python" && x.slug !== "javascript") ?? prof.techs.find((x) => x.match.test(raw));
+                return (
+                  <li key={raw} className="rounded-xl border border-line bg-card p-4">
+                    <p className="font-semibold">{raw}</p>
+                    {k ? <p className="mt-1 text-sm text-ink-2">{k.summary} <Link href={`/technologies/${k.slug}`} className="link text-sm">Learn {k.name}</Link></p> : <p className="mt-1 text-sm text-muted">Listed in this project&rsquo;s stack.</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          </Block>
+
+          {learn.length > 0 && (
+            <Block id="learn" icon={<GraduationCap size={19} />} title="What you'll learn" note="General guidance based on the technologies this project lists.">
+              <ul className="grid gap-2 sm:grid-cols-2">{learn.map((x) => <li key={x} className="flex gap-2.5"><span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-plum" aria-hidden />{x}</li>)}</ul>
+            </Block>
+          )}
+
+          <Block id="need" icon={<Wrench size={19} />} title="What you need" note={p.software?.length || p.hardware?.length ? undefined : "Typical setup for this stack. Exact versions are confirmed with the project."}>
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="rounded-2xl border border-line bg-card p-5">
+                <p className="t-meta text-muted">Software</p>
+                <ul className="mt-3 space-y-2">{(p.software?.length ? p.software : setup).map((x) => <li key={x} className="flex gap-2.5"><Check size={16} className="mt-1 shrink-0 text-emerald" aria-hidden />{x}</li>)}</ul>
+              </div>
+              <div className="rounded-2xl border border-line bg-card p-5">
+                <p className="t-meta text-muted">Hardware</p>
+                {prof.hardware || p.hardware?.length ? (
+                  <>
+                    {hardwareItems.length > 0 && <p className="mt-3 text-sm text-ink-2">Listed in this project: <strong className="text-ink">{hardwareItems.join(", ")}</strong></p>}
+                    <ul className="mt-3 space-y-2">{kit.map((x) => <li key={x} className="flex gap-2.5"><Check size={16} className="mt-1 shrink-0 text-emerald" aria-hidden />{x}</li>)}</ul>
+                  </>
+                ) : (
+                  <p className="mt-3 text-ink-2">No special hardware — a laptop or desktop is enough.{kit.length > 0 && <> Also useful: {kit.join("; ").toLowerCase()}.</>}</p>
+                )}
+              </div>
+            </div>
+          </Block>
+
+          {before.length > 0 && (
+            <Block id="before" icon={<BookOpen size={19} />} title="Before you start" note="Prerequisites and official documentation for this stack.">
+              <ul className="flex flex-wrap gap-2">{before.map((x) => <li key={x} className="rounded-lg bg-saffron-soft px-3 py-1.5 text-[0.92rem]">{x}</li>)}</ul>
+              <ul className="mt-5 space-y-1.5">{prof.techs.map((x) => <li key={x.slug}><a href={x.docs.url} target="_blank" rel="noopener noreferrer" className="link">{x.docs.label} ↗</a></li>)}</ul>
+            </Block>
+          )}
+
+          <Block id="viva" icon={<MessageCircleQuestion size={19} />} title="Prepare for your viva" note="Questions examiners commonly ask about projects like this.">
+            <ol className="space-y-2.5">{viva.map((q, i) => <li key={q} className="flex gap-3 rounded-xl border border-line bg-card px-4 py-3"><span className="font-mono text-sm text-plum">{String(i + 1).padStart(2, "0")}</span>{q}</li>)}</ol>
+            <Link href="/learn/viva-preparation" className="link mt-5 inline-block">Read the full viva preparation guide →</Link>
+          </Block>
+
+          {!!p.documentation?.length && (
+            <section className="border-t border-line pt-10"><h2 className="t-h3">Documentation</h2>
+              <ul className="mt-5 grid gap-3 sm:grid-cols-2">{p.documentation.map((d, i) => <li key={`${d.url}-${i}`} className="rounded-xl border border-line bg-card p-4"><a className="link" href={d.url} target="_blank" rel="noopener noreferrer">{d.title}</a>{d.kind && <p className="mt-1 text-sm text-muted">{d.kind}</p>}</li>)}</ul>
+            </section>
+          )}
+          {!!p.gallery?.length && (
+            <section className="border-t border-line pt-10"><h2 className="t-h3">Screenshots</h2>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">{p.gallery.map((g, i) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <figure key={i}><img src={g.url} alt={g.alt ?? `${p.title} screenshot ${i + 1}`} loading="lazy" className="rounded-xl border border-line" />{g.caption && <figcaption className="mt-2 text-sm text-muted">{g.caption}</figcaption>}</figure>
+              ))}</div>
+            </section>
+          )}
+          {p.videoUrl && <section className="border-t border-line pt-10"><h2 className="t-h3">Demonstration video</h2><video controls preload="none" className="mt-5 w-full rounded-2xl" src={p.videoUrl} /></section>}
+          {p.modelUrl && <section className="border-t border-line pt-10"><h2 className="t-h3">Interactive 3D model</h2><div className="mt-5"><ModelStage url={p.modelUrl} label={p.title} poster={p.thumbnailUrl} /></div></section>}
+          {!!p.faqs?.length && <section className="border-t border-line pt-10"><h2 className="t-h3">Project FAQ</h2><div className="mt-5"><FaqList faqs={p.faqs} /></div><JsonLd data={faqJsonLd(p.faqs)} /></section>}
+
+          {p.origin === "live-site" && p.sourceUrl && (
+            <p className="border-t border-line pt-6 text-sm text-muted">Project details as published on the <a href={p.sourceUrl} className="underline" rel="noopener">original project page</a>.</p>
+          )}
+        </div>
+
+        <aside className="hidden lg:block">
+          <div className="sticky top-[calc(var(--header-h)+1.5rem)] space-y-5">
+            <nav aria-label="On this page" className="rounded-2xl border border-line bg-card p-4">
+              <p className="t-meta mb-2 text-muted">On this page</p>
+              <ul>{toc.map(([id, l]) => <li key={id}><a href={`#${id}`} className="flex min-h-9 items-center text-[0.95rem] hover:text-plum">{l}</a></li>)}</ul>
+            </nav>
+            <div className="rounded-2xl bg-night p-5 text-white on-dark">
+              <p className="font-display text-lg font-semibold leading-tight">Want this project, or a version of it?</p>
+              <p className="mt-2 text-sm text-white/75">Ask about customisation, setup and documentation.</p>
+              <Link href={`/custom-project?base=${encodeURIComponent(p.slug)}`} className="btn btn-sm mt-4 w-full bg-saffron text-ink hover:bg-[#f0c75a]">Request customisation</Link>
+            </div>
           </div>
         </aside>
       </div>
 
-      <div className="container-x grid gap-14 pb-20 lg:grid-cols-2">
-        {p.description && <section className="lg:col-span-2"><h2 className="text-2xl">Overview</h2><div className="mt-4 max-w-3xl space-y-4 leading-relaxed text-slate-soft">{p.description.split(/\n{2,}/).map((t, i) => <p key={i}>{t}</p>)}</div></section>}
-        {p.problemStatement && <section><h2 className="text-2xl">Problem statement</h2><p className="mt-4 leading-relaxed text-slate-soft">{p.problemStatement}</p></section>}
-        {p.proposedSolution && <section><h2 className="text-2xl">Proposed solution</h2><p className="mt-4 leading-relaxed text-slate-soft">{p.proposedSolution}</p></section>}
-        {p.systemArchitecture && <section><h2 className="text-2xl">System architecture</h2><p className="mt-4 whitespace-pre-line leading-relaxed text-slate-soft">{p.systemArchitecture}</p></section>}
-        {p.workingPrinciple && <section><h2 className="text-2xl">Working principle</h2><p className="mt-4 whitespace-pre-line leading-relaxed text-slate-soft">{p.workingPrinciple}</p></section>}
-        <List title="Objectives" items={p.objectives} />
-        <List title="Applications" items={p.applications} />
-        <List title="Components" items={p.components} />
-        <List title="Tools" items={p.tools} />
-        <List title="Programming languages" items={p.programmingLanguages} />
-        <List title="Expected learning outcomes" items={p.learningOutcomes} />
-        <List title="Features" items={p.features} />
-        <List title="Modules" items={p.modules} />
-        <List title="Software requirements" items={p.software} />
-        <List title="Hardware requirements" items={p.hardware} />
-      </div>
-
-      {!!p.documentation?.length && <section className="container-x pb-20"><h2 className="mb-5 text-2xl">Project documentation</h2><ul className="grid gap-3 sm:grid-cols-2">{p.documentation.map((document, index) => <li key={`${document.url}-${index}`} className="rounded-xl border hairline bg-white p-4"><a className="font-medium text-cobalt underline-offset-4 hover:underline" href={document.url} target="_blank" rel="noopener noreferrer">{document.title}</a>{document.kind && <p className="mt-1 text-sm text-slate-soft">{document.kind}{document.sizeBytes ? ` · ${(document.sizeBytes / 1024 / 1024).toFixed(1)} MB` : ""}</p>}</li>)}</ul></section>}
-      {p.modelUrl && <section className="container-x pb-20"><h2 className="mb-6 text-2xl">Interactive 3D model</h2><ModelStage url={p.modelUrl} label={p.title} poster={p.thumbnailUrl} /></section>}
-      {!!p.gallery?.length && <section className="container-x pb-20"><h2 className="mb-6 text-2xl">Gallery</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{p.gallery.map((g, i) => <figure key={i}><Photo src={g.url} alt={g.alt ?? `${p.title} image ${i + 1}`} className="rounded-2xl" />{g.caption && <figcaption className="mt-2 text-sm text-slate-soft">{g.caption}</figcaption>}</figure>)}</div></section>}
-      {p.videoUrl && <section className="container-x pb-20"><h2 className="mb-6 text-2xl">Demonstration</h2><video controls preload="none" className="w-full rounded-2xl" src={p.videoUrl} /></section>}
-      {!!p.faqs?.length && <section className="container-x pb-20"><h2 className="mb-6 text-2xl">Project FAQ</h2><div className="max-w-3xl"><FaqList faqs={p.faqs} /></div><JsonLd data={faqJsonLd(p.faqs)} /></section>}
-      {related.length > 0 && <section className="container-x pb-20"><h2 className="mb-8 text-2xl">Related projects</h2><div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{related.map((x) => <ProjectCard key={x.slug} p={x} />)}</div></section>}
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "CreativeWork", name: p.title, description: p.abstract, url: abs(`/projects/${p.slug}`), ...(p.updatedAt ? { dateModified: p.updatedAt } : {}), keywords: p.technologies?.join(", ") }} />
+      {related.length > 0 && (
+        <section className="container-x pb-16" aria-labelledby="related-h">
+          <h2 id="related-h" className="t-h2 mb-8">Related projects</h2>
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{related.map((x) => <li key={x.slug}><ProjectCard p={x} /></li>)}</ul>
+        </section>
+      )}
+      <RecentlyExplored items={catalogue.items} exclude={p.slug} />
+      <CompareTray items={catalogue.items} />
+      <JsonLd data={{
+        "@context": "https://schema.org", "@type": "CreativeWork", name: p.title, description: p.abstract, url: abs(`/projects/${p.slug}`),
+        keywords: p.technologies?.join(", "), educationalLevel: "Undergraduate", learningResourceType: "Project",
+        ...(p.updatedAt ? { dateModified: p.updatedAt } : {}),
+      }} />
     </>
   );
 }

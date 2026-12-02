@@ -1,83 +1,81 @@
-# Backend implementation report
+# Implementation report — student-first redesign
 
-**Date:** 2 December 2026  
-**Workspace:** `the-project-solution-frontend`  
-**Status:** Core backend implemented and packaged; database-backed integration verification pending.
+**Date:** 2 December 2026 · **Baseline commit:** `29e6ac1` (project-local repository)
+The earlier backend report moved to `BACKEND_IMPLEMENTATION_REPORT.md`.
 
-## 1. Original findings
+## 1. Outcome
 
-The checkout contained the Next.js frontend, typed API client, endpoint list, API requirements and admin pages, but no Spring source, schema, API instance, credentials or existing backend checkout. The exact feature mapping is in `BACKEND_AUDIT.md` and `FRONTEND_BACKEND_MAPPING.md`. The new service was added at `backend/`; the frontend was retained.
+The public site was rebuilt around project discovery and student preparation. It now uses the business's **real published catalogue (20 projects)** and works when the Spring API is offline: the live-site records render; enquiry failure falls back to WhatsApp. All live PHP URLs redirect to the new routes. Backend, database and admin were not changed.
 
-## 2. Final architecture and versions
+## 2. Data
 
-- Modular monolith in `backend/src/main/java/com/projectsolution/`.
-- Java 17.0.19 (Temurin), Spring Boot 4.2.0, Maven 3.9.16 Wrapper, MySQL 8, Spring Data JPA/Hibernate, Flyway, Spring Security, Jakarta Validation, Actuator, springdoc OpenAPI 3.2.1.
-- REST base path `/api`; same-origin browser proxy remains `/backend/*`.
-- `springdoc-openapi` 3.2.1 is the release listed as compatible with Spring Boot 4.2.x by its official compatibility matrix. [Spring Boot 4.2.0 release](https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now/), [springdoc compatibility matrix](https://springdoc.org/).
+| Source | File | Content |
+|---|---|---|
+| Live site (captured 2026-12-02) | `src/data/catalogue.json` | 20 projects: title, branch, category, technologies, abstract, features, deliverables, source URL. Reproducible: `node scripts/parse-live-catalogue.cjs docs/source-live src/data/catalogue.json` |
+| Source PDFs (pre-existing) | `src/data/project-topics.json` | 668 topic titles with page citations (Idea Lab) |
+| Spring API | `/projects` | Published records merge over captured ones by slug (`src/lib/projects-data.ts`) |
+| Written for this site | `src/lib/tech.ts` | 24 technologies: summary, what you learn, prerequisites, setup, hardware kit, viva questions, official docs link |
+| Written for this site | `src/lib/guides.ts` | 12 Learning Hub guides across 4 stages |
+| Live site | `src/lib/site.ts` | Contact details, 6 services, "what you get", process, About wording |
 
-## 3. Database schema
+Derived facts are computed only from a record's technology list: hardware vs software, stack size, matched technologies. Difficulty, popularity and ratings are not shown anywhere because they don't exist in the data.
 
-Flyway `V1__initial_schema.sql` creates `admin_users`, `projects`, `taxonomies`, `enquiries`, `custom_requests`, `cms_records`, `analytics_events`, and `audit_logs`, using InnoDB/utf8mb4, unique constraints and list/query indexes. Hibernate is configured with `ddl-auto=validate`; no business/project records are seeded. Because the frontend submits taxonomy labels rather than stable foreign IDs, project taxonomy fields remain label based in V1; explicit join tables need a reviewed source-data migration.
+## 3. Features
 
-## 4. Implemented modules and endpoints
+| Feature | Route | How students use it |
+|---|---|---|
+| Homepage | `/` | Hero search + three-door entry ("no topic / have a topic / building now"), track explorer, technology wall, process + deliverables, learning stages, Idea Lab marquee |
+| Explore | `/projects` | Instant search with suggestions (projects, technologies), multi-filters (track, build type, branch, technology), 4 sorts, shareable URL state, load-more, empty-state recovery (topic search, Finder, custom request) |
+| Project detail | `/projects/[slug]` | What you'll build · What you get · Stack (linked to tech pages) · What you'll learn · What you need (software / hardware) · Before you start (prereqs + official docs) · Viva questions · related projects · WhatsApp enquiry prefilled with the project · request customisation · save/compare · recently explored |
+| Project Finder | `/finder` | Six questions → ranked matches with "why it fits" and cautions; scoring rules disclosed on the page |
+| Technology Explorer | `/technologies`, `/technologies/[slug]` | Learning page per technology with projects that use it and topic ideas that mention it |
+| Learning Hub | `/learn`, `/learn/[slug]` | 12 guides (choose topic, abstract, synopsis, database, UML/DFD, setup, reading code, Git, report, PPT, demo, viva) |
+| Checklist | `/checklist` | 12 stages / 29 tasks, progress saved in the browser |
+| Compare / Saved | `/compare`, `/shortlist` | Up to 3 side by side (only real fields); saved list (keeps the old shortlist storage key) |
+| Idea Lab | `/project-topics` | 668 topics by real-world problem or technology; "Start with this idea" → custom brief |
+| Site search | header (`/`, Ctrl/⌘K) | Accessible combobox across projects, technologies, guides, pages; falls through to topic search |
+| Services / About / Contact | `/services*`, `/about`, `/contact` | Live services and wording; verified contact details; enquiry form with WhatsApp fallback |
 
-- **Projects:** public published list/detail/related queries, bounded pagination, search and taxonomy/technology/featured filtering; admin create/read/update/publish/archive; optimistic version field and audit records.
-- **Taxonomies:** public active domains, branches, degrees, project types and technologies; admin list/create for domains, branches and technologies.
-- **Authentication:** environment-bootstrapped administrator with BCrypt; Spring Security session login, CSRF bootstrap/header, current-user lookup and logout. Admin APIs require `ROLE_ADMIN` on the server.
-- **Submissions:** validated contact enquiries and custom project requests; each receives a reference. Custom attachments are limited, signature-checked and kept in private UUID-named storage.
-- **Content:** published FAQ/testimonial/article/page/site-settings reads and bounded generic admin content lists/create/publish flows.
-- **Analytics and dashboard:** only consent-gated page views are recorded; client session IDs are hashed. Overview counts come from persisted table queries. Summary and live visitor polling endpoints are present; the optional SSE route is not.
-- **Database explorer:** fixed table/column allowlist, read-only paginated queries, masked personal fields and a 10,000-row CSV cap.
-- **Auditing:** login/logout and implemented mutations write actor/action/resource metadata without storing submitted message bodies in the audit table.
-- **Errors/operations:** structured errors, health/info/metrics exposure, OpenAPI docs enabled for `dev` profile and disabled otherwise.
+### Backend integration
 
-## 5. Frontend integration changes
+No new endpoints were needed. Used: `GET /projects`, `GET /projects/{slug}`, `GET /content/site-settings`, `GET /content/pages/about`, `GET /faqs`, `GET /testimonials`, `GET /articles`, `POST /enquiries` (now sends `domain` = the project/service the enquiry is about), `POST /analytics/events` (consent-gated, unchanged). Removed client use of the non-existent `POST /chat/messages`.
 
-`src/lib/api/client.ts` now bootstraps a CSRF cookie before the first unsafe browser request and echoes it in `X-XSRF-TOKEN`. `AdminShell` loads CSRF before `/auth/me`. Existing same-origin Next rewrites, forms, route styling and empty/error behavior remain.
+## 4. Components
 
-## 6. Security measures
+**Added:** `HeroDeck`, `TrackExplorer`, `ExploreProjects`, `CompareTray`, `CompareView`, `ProjectActions`, `RecentTracker`, `ProjectFinder`, `Checklist`, `SiteSearch`, `ProjectArt`; libs `catalogue`, `projects-data`, `tech`, `guides`, `finder`, `local-lists`, `search-index`.
 
-BCrypt strength 12, no source/default production credential, a 14-character minimum for the environment bootstrap password, session fixation protection, HttpOnly/SameSite session cookie, CSRF double-submit token, secured `/admin/**`, private upload storage, bounded list and upload sizes, field validation, no public JPA entities, masked error responses, consent gating and hashed analytics sessions.
+**Redesigned:** `Header`, `Footer`, `WhatsAppButton`, `ProjectCard`, `EnquiryForm`, `ShortlistPage`, `Bits`, `Photo`, `Providers`; all public pages.
 
-## 7. Test and build results
+**Removed:** `Chatbot`, `ProjectDiscovery`, `FeaturedProjectShowcase`, `DomainTabs`, `ProcessTimeline`, `EngineeringHeroVisual`, `Marquee`, `ShortlistButton`, `TaxonomyPages`, `HeroStage`, `RoboticArmScene`, `Reveal`; routes `/domains*`, `/branches*`, `/showcase`, `/resources` (all redirected); 8 stock photos. `ModelStage`/`ModelViewer` (React Three Fiber) are kept, for projects that get a real `modelUrl`.
 
-Commands executed:
+## 5. Dependencies
 
-| Command | Result |
-|---|---|
-| `java -version` using Temurin `17.0.19` | Passed; runtime reports OpenJDK 17.0.19 |
-| `backend\mvnw.cmd -v` | Passed; Maven Wrapper reports 3.9.16 on Java 17.0.19 |
-| `backend\mvnw.cmd -B -ntp -s local-maven-settings.xml package` (run from `backend/`) | **Passed**; executable JAR `backend/target/project-solution-api-1.0.0.jar` created; 7 tests, 0 failures, 2 skipped |
-| `npm run typecheck` | Passed (`tsc --noEmit`) |
-| `npm run build` | Passed; Next production build generated routes |
-| `docker compose --env-file .env.example -f compose.yaml config --quiet` (from `backend/`) | Passed; Compose configuration parsed |
-| `docker info --format '{{.ServerVersion}}'` | Not available: Docker Desktop engine pipe was absent |
+| Change | Package | Reason |
+|---|---|---|
+| Removed | `zustand` | Never imported |
+| Removed | `gsap`, `@gsap/react` | Single timeline; replaced by CSS |
+| Removed | `lenis` | Smooth-scroll hijack; native scroll is lighter and more accessible |
+| Added (dev) | `@axe-core/playwright` | Automated accessibility audit |
+| Kept | `motion`, `three`, `@react-three/fiber`, `@react-three/drei`, `@tanstack/react-query`, `react-hook-form`, `zod`, `lucide-react` | In use |
 
-`MysqlMigrationTest` contains migration/startup/admin-session-CSRF tests, but Testcontainers skipped both because no Docker daemon was running. Consequently Flyway execution against MySQL, Hibernate schema validation, database queries, live HTTP API flows and Docker image build are **not verified** here. The frontend Playwright suite against this API was also not run.
+## 6. Research and tooling decisions
 
-## 8. Performance observations
+Reviewed (README, licence, install method): UI/UX Pro Max (MIT), RC's Frontend Skill (MIT), Design Engineering Skill (MIT), Claude Code Frontend Design Toolkit (MIT index), Anthropic `frontend-design` skill (anthropics/skills), shadcn/ui (MIT), Magic UI (MIT), React Bits (MIT + Commons Clause), Aceternity UI (proprietary licence), GSAP skills (MIT), Emil Kowalski skills (MIT), Motion (MIT), Lenis (MIT), React Three Fiber (MIT).
 
-List endpoints apply server-side bounds and stable ordering; project, taxonomy, submission and analytics tables have indexes for their current filter patterns. No database execution plan, load test, latency measurement or JVM/pool observation was possible without a running MySQL service. Do not treat these design choices as measured production performance.
+**Nothing was installed.** The skill installers write into global agent configuration or run CLIs inside the project, and their concrete rules can be applied by hand. Applied rules: one orchestrated motion moment; labels must carry information; no identical "SaaS card kit"; real actions only (every control works or is removed); reduced-motion and no-WebGL fallbacks; check 320–1440px. Component libraries were not added: the design needs few primitives, and React Bits' Commons Clause and Aceternity's licence add obligations for a commercial site.
 
-## 9. Known limitations
+## 7. Accessibility, SEO, performance
 
-- Database-backed integration is pending a running Docker/MySQL environment.
-- The current authority model has one `ROLE_ADMIN`; detailed permission and role management is not implemented.
-- Login throttling/lockout, OTP/MFA, password reset and user administration are pending.
-- The frontend's `students`, chatbot conversation, knowledge-document, notification, SEO and some generic admin views do not yet have full business modules. Generic CMS storage only covers the relevant typed content records.
-- No private attachment download workflow exists; custom-request attachments remain private on disk.
-- Media library upload/edit, source PDF topic import, chat provider, suggestion endpoint and SSE live visitor stream are pending.
-- Project taxonomy labels are not yet normalized to foreign-key relations; no real content has been imported.
-- The backend is a core implementation, not a verified production deployment. Rate limiting and a security review remain before public launch.
+- **Accessibility:** skip link; one `h1` and one `main` per page; visible focus; WAI-ARIA tabs, combobox/listbox and modal dialogs with focus trap and Escape; `aria-pressed` toggles; native radio/checkbox inputs in the Finder; labelled form fields with `aria-describedby` errors; touch targets ≥40–48px; reduced-motion support; decorative SVGs hidden from assistive tech.
+- **SEO:** per-page titles and descriptions, canonicals, Open Graph, Organization JSON-LD with address, BreadcrumbList, CreativeWork per project, Article per guide, FAQPage when published; sitemap with the catalogue, 24 technologies, 12 guides and 6 services; llms.txt / llms-full.txt; real 404s; permanent redirects for every live PHP URL.
+- **Performance:** fonts self-hosted with `display: swap`; hero is HTML/CSS (no WebGL, no hero photo); animations are transform/opacity only; no scroll-jacking. Lab measurements are in `TEST_REPORT.md`.
 
-## 10. Local setup and deployment
+## 8. Known limitations and next steps
 
-Follow the Windows PowerShell steps in `backend/README.md`. Local Compose uses MySQL 8.4, a persistent volume, health-gated API startup and loopback port binding. Set real local credentials in `backend/.env`; never commit it. Production must use managed secret injection, HTTPS, `SESSION_COOKIE_SECURE=true`, private storage/backup, restricted operator access, and the `prod` profile. Back up MySQL and the private storage volume separately.
-
-## 11. Recommended next work
-
-1. Start Docker Desktop and run the skipped MySQL integration tests; fix any Flyway/JPA/query mismatches they reveal.
-2. Run Playwright against the running frontend/API for login, CSRF, catalogue filters, forms and admin project lifecycle.
-3. Import only verified source projects; add a reviewed migration to normalized taxonomy relationships.
-4. Implement rate limiting, MFA/password recovery, role administration, private file retrieval and remaining admin modules only against explicit frontend contracts.
-5. Run the deployment security review and database/load measurements before launch.
+1. **The database is still empty.** Import the 20 captured projects through the admin (or a reviewed seed migration) so the team can edit them. Matching slugs will override the captured data automatically.
+2. **No real media.** Screenshots, demo videos and hardware photos are the biggest remaining upgrade (see `IMAGE_AND_ASSET_LICENSES.md`).
+3. FAQ, testimonials and articles appear only once published in the admin. The FAQ page shows a helpful empty state until then.
+4. Saved / compare / checklist live in the browser (no student accounts).
+5. Legacy redirects carry the original query string (`/projects/x?slug=x`); canonicals point to the clean URL.
+6. Backend integration tests still need Docker/MySQL (unchanged from the backend report). Lighthouse and field Core Web Vitals were not measured.
+7. Topic-bank titles are not specifications; they stay labelled as starting points.

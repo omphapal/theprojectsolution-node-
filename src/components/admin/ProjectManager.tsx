@@ -7,7 +7,7 @@ import { api, qs } from "@/lib/api/client";
 import { normalizeList, normalizePage } from "@/lib/api/services";
 import { E } from "@/lib/api/endpoints";
 import { slugify } from "@/lib/site";
-import Photo, { projectPhotoSlot } from "@/components/ui/Photo";
+import Photo from "@/components/ui/Photo";
 import type { Project, ProjectDocument, ProjectStatus, Taxonomy, Technology } from "@/lib/api/types";
 
 type FormProject = {
@@ -563,7 +563,7 @@ export default function ProjectManager() {
           {projects.map((project) => {
             const status = projectStatus(project);
             return <tr key={String(project.id)} className="border-b hairline last:border-0 align-top">
-              <td data-label="Image" className="px-3 py-3"><div className="w-16"><Photo src={project.thumbnailUrl} slot={!project.thumbnailUrl ? projectPhotoSlot(project.category) : undefined} alt={project.thumbnailAlt || `${project.title} thumbnail`} ratio="aspect-square" className="rounded-lg" sizes="64px" /></div></td>
+              <td data-label="Image" className="px-3 py-3"><div className="w-16"><Photo src={project.thumbnailUrl} alt={project.thumbnailAlt || `${project.title} thumbnail`} ratio="aspect-square" className="rounded-lg" sizes="64px" /></div></td>
               <td data-label="Project" className="px-3 py-3"><span className="block font-medium">{project.title}</span><span className="font-mono text-xs text-slate-soft">/{project.slug}</span></td>
               <td data-label="Domain" className="px-3 py-3">{project.category || "—"}</td>
               <td data-label="Technologies" className="px-3 py-3">{project.technologies?.join(", ") || "—"}</td>

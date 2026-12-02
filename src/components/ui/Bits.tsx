@@ -10,12 +10,12 @@ export function Breadcrumbs({ items }: { items: { name: string; path: string }[]
   const all = [{ name: "Home", path: "/" }, ...items];
   return (
     <>
-      <nav aria-label="Breadcrumb" className="container-x pt-6 text-sm text-slate-soft">
+      <nav aria-label="Breadcrumb" className="container-x pt-6 text-sm text-muted">
         <ol className="flex flex-wrap items-center gap-1.5">
           {all.map((it, i) => (
             <li key={it.path} className="flex items-center gap-1.5">
               {i > 0 && <ChevronRight size={14} aria-hidden />}
-              {i === all.length - 1 ? <span aria-current="page" className="text-ink">{it.name}</span> : <Link className="hover:text-ink underline-offset-4 hover:underline" href={it.path}>{it.name}</Link>}
+              {i === all.length - 1 ? <span aria-current="page" className="text-ink">{it.name}</span> : <Link className="underline-offset-4 hover:text-ink hover:underline" href={it.path}>{it.name}</Link>}
             </li>
           ))}
         </ol>
@@ -25,49 +25,51 @@ export function Breadcrumbs({ items }: { items: { name: string; path: string }[]
   );
 }
 
-export function SectionHead({ eyebrow, title, lead, dark }: { eyebrow?: string; title: string; lead?: string; dark?: boolean }) {
+/** Section heading. `eyebrow` is rendered as a short mono label and should carry information. */
+export function SectionHead({ eyebrow, title, lead, dark, id }: { eyebrow?: string; title: React.ReactNode; lead?: string; dark?: boolean; id?: string }) {
   return (
     <div className="max-w-3xl">
-      {eyebrow && <p className={`eyebrow mb-4 ${dark ? "!text-white/60" : ""}`}>{eyebrow}</p>}
-      <h2 className="h2">{title}</h2>
-      {lead && <p className={`mt-5 text-lg leading-relaxed ${dark ? "text-white/70" : "text-slate-soft"}`}>{lead}</p>}
+      {eyebrow && <p className={`t-meta mb-3 ${dark ? "text-white/65" : "text-muted"}`}>{eyebrow}</p>}
+      <h2 id={id} className="t-h2">{title}</h2>
+      {lead && <p className={`mt-4 text-lg leading-relaxed ${dark ? "text-white/75" : "text-ink-2"}`}>{lead}</p>}
     </div>
   );
 }
 
 export function Unavailable({ what, detail }: { what: string; detail?: string }) {
   return (
-    <div role="status" className="rounded-2xl border border-dashed hairline bg-ivory p-8 text-center">
-      <p className="font-medium">{what} is not available right now.</p>
-      <p className="mt-1 text-sm text-slate-soft">{detail ?? "The content service did not respond. Please try again shortly."}</p>
+    <div role="status" className="rounded-2xl border border-dashed border-line-strong bg-card p-8 text-center">
+      <p className="font-semibold">{what} is not available right now.</p>
+      <p className="mt-1 text-sm text-muted">{detail ?? "The content service did not respond. Please try again shortly."}</p>
     </div>
   );
 }
 
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border hairline bg-ivory p-10 text-center">
-      <p className="text-lg font-medium">{title}</p>
-      {children && <div className="mt-2 text-sm text-slate-soft">{children}</div>}
+    <div className="rounded-2xl border border-dashed border-line-strong bg-card p-10 text-center">
+      <p className="text-lg font-semibold">{title}</p>
+      {children && <div className="mt-2 text-sm text-muted">{children}</div>}
     </div>
   );
 }
 
 export function ArrowLink({ href, children, dark }: { href: string; children: React.ReactNode; dark?: boolean }) {
   return (
-    <Link href={href} className={`group inline-flex items-center gap-1.5 font-medium underline-offset-[6px] hover:underline ${dark ? "text-white" : "text-ink"}`}>
+    <Link href={href} className={`group inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-[6px] hover:underline ${dark ? "text-white" : "text-ink"}`}>
       {children}
       <ArrowUpRight size={16} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
     </Link>
   );
 }
 
-export function PageHero({ eyebrow, title, lead }: { eyebrow?: string; title: string; lead?: string }) {
+export function PageHero({ eyebrow, title, lead, children }: { eyebrow?: string; title: React.ReactNode; lead?: string; children?: React.ReactNode }) {
   return (
-    <header className="container-x pb-10 pt-10 md:pb-14 md:pt-14">
-      {eyebrow && <p className="eyebrow mb-4">{eyebrow}</p>}
-      <h1 className="h2 max-w-4xl !text-[clamp(2.2rem,5vw,4.2rem)]">{title}</h1>
-      {lead && <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-soft">{lead}</p>}
+    <header className="container-x pb-10 pt-8 md:pb-14 md:pt-12">
+      {eyebrow && <p className="t-meta mb-4 text-plum">{eyebrow}</p>}
+      <h1 className="t-h1 max-w-4xl">{title}</h1>
+      {lead && <p className="t-lead mt-5">{lead}</p>}
+      {children}
     </header>
   );
 }

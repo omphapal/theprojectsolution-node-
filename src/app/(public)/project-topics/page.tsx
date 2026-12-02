@@ -1,127 +1,112 @@
 import Link from "next/link";
+import { Search } from "lucide-react";
 import topicIndex from "@/data/project-topics.json";
 import { Breadcrumbs, PageHero } from "@/components/ui/Bits";
 import { meta } from "@/lib/seo";
 
 export const metadata = meta({
-  title: "Final-Year Engineering Project Topic Bank",
-  description: "Search 668 distinct engineering project topics transcribed from the supplied AI/ML and final-year project lists, with source citations.",
+  title: "Idea Lab — 668 Final-Year Project Topic Ideas",
+  description: "Browse 668 final-year project topic ideas by real-world problem (healthcare, agriculture, transport, energy) and technology (AI/ML, IoT, Android, Python, Arduino).",
   path: "/project-topics",
 });
 
 type SearchParams = Record<string, string | string[] | undefined>;
-const one = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-const sources = [
-  { value: "ai", label: "AI&ML TOPICS FINAL YEAR.pdf", file: "AI&ML TOPICS FINAL YEAR.pdf" },
-  { value: "final", label: "Final year topic Project.pdf", file: "Final year topic Project.pdf" },
-];
+const PROBLEM_AREAS = ["Healthcare & Assistive Technology", "Agriculture Technology", "Automotive & Transportation", "Electrical & Renewable Energy", "Industrial Automation", "Cybersecurity", "RFID & Automation", "Robotics"];
+const PAGE = 30;
 
-function sourceLabel(file: string) {
-  return file.startsWith("AI&ML") ? "AI&ML TOPICS FINAL YEAR.pdf" : "Final year topic Project.pdf";
-}
-
-export default async function ProjectTopicsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+export default async function IdeaLab({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const q = (one(params.q) ?? "").trim();
   const category = one(params.category) ?? "";
-  const source = one(params.source) ?? "";
-  const requestedPage = Math.max(1, Number(one(params.page) ?? 1) || 1);
-  const categories = [...new Set(topicIndex.flatMap((topic) => topic.categories))].sort((a, b) => a.localeCompare(b));
+  const requested = Math.max(1, Number(one(params.page) ?? 1) || 1);
+  const counts = topicIndex.reduce<Record<string, number>>((acc, t) => { t.categories.forEach((c) => { acc[c] = (acc[c] ?? 0) + 1; }); return acc; }, {});
+  const techCats = Object.keys(counts).filter((c) => !PROBLEM_AREAS.includes(c)).sort((a, b) => counts[b] - counts[a]);
+  const problemCats = PROBLEM_AREAS.filter((c) => counts[c]);
 
-  const filtered = topicIndex.filter((topic) => {
-    const matchesQuery = !q || `${topic.title} ${topic.categories.join(" ")}`.toLocaleLowerCase().includes(q.toLocaleLowerCase());
-    const matchesCategory = !category || topic.categories.includes(category);
-    const matchesSource = !source || topic.sources.some((entry) => entry.sourceFile === sources.find((item) => item.value === source)?.file);
-    return matchesQuery && matchesCategory && matchesSource;
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = topicIndex.filter((t) => {
+    const hay = `${t.title} ${t.categories.join(" ")}`.toLowerCase();
+    return (!words.length || words.every((w) => hay.includes(w))) && (!category || t.categories.includes(category));
   });
-  const pageSize = 24;
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const page = Math.min(requestedPage, pageCount);
-  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
-
-  const href = (nextPage: number) => {
-    const query = new URLSearchParams();
-    if (q) query.set("q", q);
-    if (category) query.set("category", category);
-    if (source) query.set("source", source);
-    if (nextPage > 1) query.set("page", String(nextPage));
-    const suffix = query.toString();
-    return `/project-topics${suffix ? `?${suffix}` : ""}`;
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  const page = Math.min(requested, pages);
+  const visible = filtered.slice((page - 1) * PAGE, page * PAGE);
+  const href = (over: { q?: string; category?: string; page?: number }) => {
+    const p = new URLSearchParams();
+    const nq = over.q ?? q; const nc = over.category ?? category;
+    if (nq) p.set("q", nq);
+    if (nc) p.set("category", nc);
+    if (over.page && over.page > 1) p.set("page", String(over.page));
+    const s = p.toString();
+    return `/project-topics${s ? `?${s}` : ""}`;
   };
+
+  const CatLink = ({ c }: { c: string }) => (
+    <li><Link href={href({ category: c === category ? "" : c, page: 1 })} aria-current={c === category ? "true" : undefined}
+      className={`chip ${c === category ? "!border-ink !bg-ink !text-white" : ""}`}>{c} <span className={`t-meta ${c === category ? "text-white/70" : "text-muted"}`}>{counts[c]}</span></Link></li>
+  );
 
   return (
     <>
-      <Breadcrumbs items={[{ name: "Project topic bank", path: "/project-topics" }]} />
-      <PageHero
-        eyebrow="Source-backed topic bank"
-        title="Start with a topic. Shape the project around your requirements."
-        lead="Search topics transcribed from the supplied final-year lists. Each entry keeps its source file, page, section and original number. The titles do not imply a defined scope or guaranteed implementation."
-      />
+      <Breadcrumbs items={[{ name: "Idea Lab", path: "/project-topics" }]} />
+      <PageHero eyebrow={`Idea Lab · ${topicIndex.length} topic ideas`} title="Start from a problem worth solving." lead="Topic titles from The Project Solution's final-year topic lists. A title is a starting point, not a finished specification — pick one and we'll help you shape the scope with your guide." />
 
-      <section className="container-x pb-20" aria-labelledby="topic-bank-heading">
-        <div className="mb-8 rounded-2xl border hairline bg-ivory p-5 sm:p-6">
-          <h2 id="topic-bank-heading" className="text-xl font-semibold">Browse {topicIndex.length} distinct topics</h2>
-          <form action="/project-topics" method="get" className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(15rem,1fr)_minmax(13rem,0.8fr)_minmax(13rem,0.8fr)_auto] lg:items-end">
-            <div>
-              <label htmlFor="topic-search" className="label">Search titles or categories</label>
-              <input id="topic-search" name="q" type="search" defaultValue={q} placeholder="e.g. smart helmet, IoT, Python" className="field !min-h-11" />
-            </div>
-            <div>
-              <label htmlFor="topic-category" className="label">Category</label>
-              <select id="topic-category" name="category" defaultValue={category} className="field !min-h-11">
-                <option value="">All categories</option>
-                {categories.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="topic-source" className="label">Source document</label>
-              <select id="topic-source" name="source" defaultValue={source} className="field !min-h-11">
-                <option value="">Both documents</option>
-                {sources.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-              </select>
-            </div>
-            <button type="submit" className="btn btn-dark">Search topics</button>
-          </form>
-          <p className="mt-4 text-sm text-slate-soft" aria-live="polite">{filtered.length} matching topic{filtered.length === 1 ? "" : "s"}. Exact repeated titles appear once, with every original citation retained.</p>
+      <div className="container-x pb-16">
+        <form action="/project-topics" method="get" role="search" className="flex max-w-2xl items-center gap-2 rounded-2xl border-[1.5px] border-line-strong bg-card p-1.5 focus-within:border-plum">
+          <Search size={19} className="ml-3 shrink-0 text-muted" aria-hidden />
+          <label htmlFor="idea-q" className="sr-only">Search topic ideas</label>
+          <input id="idea-q" name="q" type="search" defaultValue={q} placeholder="e.g. helmet, crop, attendance, ESP32" className="h-12 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted" />
+          {category && <input type="hidden" name="category" value={category} />}
+          <button className="btn btn-ink shrink-0">Search</button>
+        </form>
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <section aria-labelledby="pa-h"><h2 id="pa-h" className="t-meta mb-3 text-muted">By real-world problem</h2><ul className="flex flex-wrap gap-2">{problemCats.map((c) => <CatLink key={c} c={c} />)}</ul></section>
+          <section aria-labelledby="tc-h"><h2 id="tc-h" className="t-meta mb-3 text-muted">By technology</h2><ul className="flex flex-wrap gap-2">{techCats.map((c) => <CatLink key={c} c={c} />)}</ul></section>
+        </div>
+
+        <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-6">
+          <p className="font-display text-lg font-semibold" aria-live="polite">{filtered.length} idea{filtered.length === 1 ? "" : "s"}{q && <> for “{q}”</>}{category && <> in {category}</>}</p>
+          {(q || category) && <Link href="/project-topics" className="link text-sm">Clear</Link>}
         </div>
 
         {visible.length ? (
           <>
-            <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {visible.map((topic) => (
-                <li key={topic.id} className="flex min-h-full flex-col rounded-2xl border hairline bg-paper p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_45px_-28px_rgba(11,27,58,0.42)]">
-                  <div className="flex flex-wrap gap-2">
-                    {topic.categories.map((item) => <span key={item} className="rounded-full bg-cobalt/8 px-3 py-1 font-mono text-[0.68rem] tracking-wide text-cobalt">{item}</span>)}
+            <ol className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3" start={(page - 1) * PAGE + 1}>
+              {visible.map((t) => (
+                <li key={t.id} className="group flex flex-col rounded-2xl border border-line bg-card p-5 transition-colors hover:border-line-strong">
+                  <p className="t-meta text-plum">{t.categories.join(" · ")}</p>
+                  <h3 className="mt-2 flex-1 font-display text-[1.08rem] font-semibold leading-snug">{t.title.replace(/\.$/, "")}</h3>
+                  <div className="mt-4 flex items-center justify-between gap-3">
+                    <Link href={`/custom-project?topic=${encodeURIComponent(t.title)}&source=${encodeURIComponent(t.sources[0].sourceId)}`} className="link text-sm">Start with this idea →</Link>
+                    <details className="relative">
+                      <summary className="t-meta cursor-pointer list-none text-muted hover:text-ink">Source</summary>
+                      <div className="absolute bottom-full right-0 z-10 mb-2 w-64 rounded-xl bg-ink p-3 text-xs text-white shadow-xl">
+                        {t.sources.map((s) => <p key={s.sourceId}>{s.sourceFile.replace(/\.pdf$/, "")} · p. {s.sourcePage} · {s.sourceSection} #{s.originalNumber}</p>)}
+                      </div>
+                    </details>
                   </div>
-                  <h3 className="mt-4 flex-1 text-lg font-medium leading-snug tracking-tight">{topic.title}</h3>
-                  <div className="mt-5 border-t hairline pt-4">
-                    <p className="mb-2 font-mono text-[0.65rem] uppercase tracking-[0.16em] text-slate-soft">Source reference{topic.sources.length > 1 ? "s" : ""}</p>
-                    <ul className="space-y-1 text-xs leading-relaxed text-slate-soft">
-                      {topic.sources.map((entry) => (
-                        <li key={entry.sourceId}>{sourceLabel(entry.sourceFile)} · p. {entry.sourcePage} · {entry.sourceSection} #{entry.originalNumber}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <Link href={`/custom-project?topic=${encodeURIComponent(topic.title)}&source=${encodeURIComponent(topic.sources[0].sourceId)}`} className="btn btn-ghost mt-5 min-h-10 w-full !justify-center !px-3 text-sm">
-                    Use this as a starting topic
-                  </Link>
                 </li>
               ))}
             </ol>
-            <nav aria-label="Topic bank pages" className="mt-10 flex items-center justify-between gap-4">
-              {page > 1 ? <Link className="btn btn-ghost" href={href(page - 1)}>← Previous</Link> : <span />}
-              <span className="text-sm text-slate-soft">Page {page} of {pageCount}</span>
-              {page < pageCount ? <Link className="btn btn-ghost" href={href(page + 1)}>Next →</Link> : <span />}
-            </nav>
+            {pages > 1 && (
+              <nav aria-label="Idea pages" className="mt-10 flex items-center justify-between gap-4">
+                {page > 1 ? <Link className="btn btn-ghost" href={href({ page: page - 1 })}>← Previous</Link> : <span />}
+                <span className="text-sm text-muted">Page {page} of {pages}</span>
+                {page < pages ? <Link className="btn btn-ghost" href={href({ page: page + 1 })}>Next →</Link> : <span />}
+              </nav>
+            )}
           </>
         ) : (
-          <div className="rounded-2xl border border-dashed hairline p-8 text-slate-soft">
-            <p className="font-medium text-ink">No topics match those filters.</p>
-            <Link href="/project-topics" className="mt-3 inline-block underline">Clear search and filters</Link>
+          <div className="mt-6 rounded-2xl border border-dashed border-line-strong bg-card p-8">
+            <p className="font-display text-xl font-semibold">No topic ideas match.</p>
+            <p className="mt-2 text-ink-2">Try a broader word, or describe your own idea and we&rsquo;ll help shape it.</p>
+            <div className="mt-5 flex flex-wrap gap-2"><Link href="/project-topics" className="btn btn-ghost btn-sm">Clear search</Link><Link href="/custom-project" className="btn btn-primary btn-sm">Share your own idea</Link></div>
           </div>
         )}
-      </section>
+      </div>
     </>
   );
 }

@@ -1,51 +1,54 @@
 import Link from "next/link";
 import Image from "next/image";
-import { SERVICES } from "@/lib/site";
-import type { SiteSettings, Taxonomy } from "@/lib/api/types";
+import { Mail, MapPin, Phone, Clock } from "lucide-react";
+import { CONTACT, SERVICES, whatsappLink } from "@/lib/site";
+import type { SiteSettings } from "@/lib/api/types";
 
-export default function Footer({ settings, domains, branches }: { settings?: SiteSettings; domains: Taxonomy[]; branches: Taxonomy[] }) {
-  const wa = settings?.whatsapp?.replace(/\D/g, "");
+export default function Footer({ settings }: { settings?: SiteSettings }) {
+  const phone = settings?.phone ?? CONTACT.phone;
+  const email = settings?.email ?? CONTACT.email;
+  const address = settings?.address ?? CONTACT.address;
+  const wa = settings?.whatsapp?.replace(/\D/g, "") || CONTACT.whatsapp;
   return (
-    <footer className="on-dark mt-24 bg-navy text-white">
-      <div className="border-b border-white/15 bg-[radial-gradient(ellipse_at_88%_18%,rgba(121,88,255,.28),transparent_34%),linear-gradient(110deg,#211026,#32163c)]">
-        <div className="container-x flex flex-col gap-7 py-12 sm:flex-row sm:items-end sm:justify-between md:py-16">
-          <div>
-            <p className="eyebrow !text-brand-lilac">Your next step</p>
-            <h2 className="mt-3 max-w-2xl text-3xl leading-tight tracking-tight sm:text-4xl md:text-5xl">Let&rsquo;s make your project direction clear.</h2>
-          </div>
-          <Link href="/custom-project" className="btn shrink-0 bg-white text-ink hover:bg-brand-lilac">Share Your Idea <span aria-hidden>↗</span></Link>
+    <footer className="night on-dark mt-24">
+      <div className="container-x grid gap-10 border-b border-white/12 py-14 md:grid-cols-[1.3fr_1fr] md:items-end">
+        <div>
+          <p className="t-meta text-saffron">Final-year project season</p>
+          <h2 className="t-h2 mt-3 max-w-xl">Have a topic in mind — or none yet? Either way, talk to us.</h2>
+        </div>
+        <div className="flex flex-wrap gap-3 md:justify-end">
+          <a href={whatsappLink("Hi The Project Solution, I want details about final year projects.", wa)} target="_blank" rel="noopener noreferrer" className="btn btn-wa">Chat on WhatsApp</a>
+          <Link href="/custom-project" className="btn btn-ghost">Share your idea</Link>
         </div>
       </div>
-      <div className="container-x grid gap-12 py-16 md:grid-cols-12">
-        <div className="md:col-span-4">
-          <div className="flex items-center gap-3">
-            <span className="brand-logo-surface rounded-xl px-2 py-1.5">
-              <Image src="/brand/project-solution-logo.jpeg" alt="Project Solution" width={374} height={218} className="h-auto w-40" />
-            </span>
-          </div>
-          <p className="mt-3 max-w-xs leading-relaxed text-white/65">{settings?.tagline ?? "Engineering projects, technical guidance and academic project support."}</p>
-          <ul className="mt-6 space-y-1.5 text-white/80">
-            {settings?.email && <li><a className="hover:underline" href={`mailto:${settings.email}`}>{settings.email}</a></li>}
-            {settings?.phone && <li><a className="hover:underline" href={`tel:${settings.phone}`}>{settings.phone}</a></li>}
-            {wa && <li><a className="hover:underline" href={`https://wa.me/${wa}`} rel="noopener noreferrer" target="_blank">WhatsApp</a></li>}
-            {settings?.address && <li className="text-white/60">{settings.address}</li>}
+
+      <div className="container-x grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div>
+          <Link href="/" className="inline-flex items-center gap-3" aria-label="The Project Solution — home">
+            <Image src="/brand/project-solution-mark.png" alt="" width={44} height={44} className="h-11 w-11 rounded-lg bg-white p-0.5" />
+            <span className="font-display text-lg font-bold leading-tight">The Project<br />Solution</span>
+          </Link>
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/70">{settings?.tagline ?? "Helping engineering and diploma students turn ideas into working projects."}</p>
+          <ul className="mt-6 space-y-3 text-sm text-white/85">
+            <li className="flex gap-3"><Phone size={16} className="mt-0.5 shrink-0 text-saffron" aria-hidden /><a className="hover:underline" href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</a></li>
+            <li className="flex gap-3"><Mail size={16} className="mt-0.5 shrink-0 text-saffron" aria-hidden /><a className="break-all hover:underline" href={`mailto:${email}`}>{email}</a></li>
+            <li className="flex gap-3"><MapPin size={16} className="mt-0.5 shrink-0 text-saffron" aria-hidden /><span className="text-white/70">{address}</span></li>
+            <li className="flex gap-3"><Clock size={16} className="mt-0.5 shrink-0 text-saffron" aria-hidden /><span className="text-white/70">{CONTACT.hours}</span></li>
           </ul>
         </div>
-        <FooterCol title="Domains" links={domains.slice(0, 8).map((d) => [d.name, `/domains/${d.slug}`])} all="/domains" />
-        <FooterCol title="Branches" links={branches.slice(0, 8).map((b) => [b.name, `/branches/${b.slug}`])} all="/branches" />
-        <FooterCol title="Services" links={SERVICES.slice(0, 6).map((s) => [s.title, `/services/${s.slug}`])} all="/services" />
-        <FooterCol title="Resources" links={[["Resource Centre", "/resources"], ["Project Topic Bank", "/project-topics"], ["Knowledge Articles", "/knowledge"], ["FAQ", "/faq"], ["Engineering Showcase", "/showcase"]]} />
+        <FooterCol title="Explore" links={[["All projects", "/projects"], ["Project Finder", "/finder"], ["Idea Lab", "/project-topics"], ["Compare projects", "/compare"], ["Saved projects", "/shortlist"]]} />
+        <FooterCol title="Learn" links={[["Learning Hub", "/learn"], ["Technologies", "/technologies"], ["Preparation checklist", "/checklist"], ["Viva questions", "/learn/viva-preparation"], ["FAQ", "/faq"]]} />
+        <FooterCol title="Services" links={[...SERVICES.map((s) => [s.title, `/services/${s.slug}`] as [string, string]), ["About us", "/about"], ["Contact", "/contact"]]} />
       </div>
-      <div className="border-t border-white/15">
-        <div className="container-x flex flex-col gap-3 py-6 text-sm text-white/55 md:flex-row md:items-center md:justify-between">
-          <p>© {new Date().getFullYear()} The Project Solution. All rights reserved.</p>
+
+      <div className="border-t border-white/12">
+        <div className="container-x flex flex-col gap-3 py-6 text-sm text-white/60 md:flex-row md:items-center md:justify-between">
+          <p>© {new Date().getFullYear()} The Project Solution · BE / BTech / Diploma / MCA / MTech project guidance</p>
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
-            <li><Link href="/privacy-policy" className="hover:text-white">Privacy Policy</Link></li>
+            <li><Link href="/privacy-policy" className="hover:text-white">Privacy</Link></li>
             <li><Link href="/terms" className="hover:text-white">Terms</Link></li>
             <li><Link href="/cookie-policy" className="hover:text-white">Cookies</Link></li>
-            {settings?.social?.map((s) => (
-              <li key={s.url}><a href={s.url} rel="noopener noreferrer" target="_blank" className="hover:text-white">{s.label}</a></li>
-            ))}
+            {settings?.social?.map((s) => <li key={s.url}><a href={s.url} rel="noopener noreferrer" target="_blank" className="hover:text-white">{s.label}</a></li>)}
           </ul>
         </div>
       </div>
@@ -53,13 +56,12 @@ export default function Footer({ settings, domains, branches }: { settings?: Sit
   );
 }
 
-function FooterCol({ title, links, all }: { title: string; links: string[][]; all?: string }) {
+function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
   return (
-    <nav aria-label={title} className="md:col-span-2">
-      <p className="eyebrow mb-4 !text-white/50">{title}</p>
-      <ul className="space-y-2.5 text-[0.95rem]">
-        {links.map(([l, h]) => (<li key={h}><Link href={h} className="text-white/80 hover:text-white">{l}</Link></li>))}
-        {all && <li><Link href={all} className="text-signal">View all</Link></li>}
+    <nav aria-label={title}>
+      <p className="t-meta mb-4 text-white/55">{title}</p>
+      <ul className="space-y-1">
+        {links.map(([l, h]) => <li key={h}><Link href={h} className="inline-flex min-h-9 items-center text-[0.95rem] text-white/85 hover:text-white hover:underline">{l}</Link></li>)}
       </ul>
     </nav>
   );

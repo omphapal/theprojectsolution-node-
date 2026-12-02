@@ -1,254 +1,238 @@
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
-import Photo from "@/components/ui/Photo";
-import Reveal from "@/components/ui/Reveal";
-import Marquee from "@/components/ui/Marquee";
+import { ArrowRight, Search } from "lucide-react";
+import topicIndex from "@/data/project-topics.json";
+import HeroDeck from "@/components/home/HeroDeck";
+import TrackExplorer from "@/components/home/TrackExplorer";
 import FaqList from "@/components/ui/Faq";
-import { ArrowLink, JsonLd, SectionHead } from "@/components/ui/Bits";
-import ProjectCard from "@/components/projects/ProjectCard";
-import FeaturedProjectShowcase from "@/components/home/FeaturedProjectShowcase";
-import HeroStage from "@/components/three/HeroStage";
-import EngineeringHeroVisual from "@/components/home/EngineeringHeroVisual";
-import DomainTabs from "@/components/home/DomainTabs";
-import ProcessTimeline from "@/components/home/ProcessTimeline";
-import EnquiryForm from "@/components/forms/EnquiryForm";
-import { CHALLENGES, DEFAULT_DOMAINS, DEFAULT_TECHNOLOGIES, DELIVERABLES, PROCESS, SERVICES } from "@/lib/site";
-import { getSiteSettings, listArticles, listBranches, listDomains, listFaqs, listProjects, listTechnologies, listTestimonials } from "@/lib/api/services";
+import { JsonLd, SectionHead } from "@/components/ui/Bits";
+import { getCatalogue } from "@/lib/projects-data";
+import { toDiscovery } from "@/lib/catalogue";
+import { GROUPS, TECH } from "@/lib/tech";
+import { GUIDES, STAGES } from "@/lib/guides";
+import { DEGREES, PROCESS, PROJECT_SUPPORT } from "@/lib/site";
+import { listFaqs, listTestimonials } from "@/lib/api/services";
 import { faqJsonLd, meta } from "@/lib/seo";
-import type { Taxonomy } from "@/lib/api/types";
 
 export const dynamic = "force-dynamic";
 export const metadata = meta({
-  title: "Engineering Projects & Technical Guidance",
-  description: "Explore engineering and final-year projects in AI/ML, Python, Java, Android, IoT and robotics, and get guidance to turn your idea into a working project.",
+  title: "Final-Year Project Ideas, Guidance & Technology Explorer",
+  description: "Explore final-year engineering projects in Android, Python, Web, AI/ML, IoT and Blockchain. Find a project that fits your branch, learn the technology and prepare for your viva.",
   path: "/",
 });
 
-export default async function Home() {
-  const [featured, latest, domainsR, branchesR, techR, faqR, testiR, articlesR, settingsR] = await Promise.all([
-    listProjects({ featured: true, pageSize: 6 }),
-    listProjects({ sort: "newest", pageSize: 6 }),
-    listDomains(), listBranches(), listTechnologies(), listFaqs(), listTestimonials(), listArticles(1), getSiteSettings(),
-  ]);
+const DECK = ["women-safety-app-live-location", "fruit-disease-detection-cnn", "smart-irrigation-system-esp32"];
 
-  const techs = techR.ok && techR.data.length ? techR.data.map((t) => t.name) : DEFAULT_TECHNOLOGIES;
-  const domains: (Taxonomy & { placeholder?: boolean })[] = domainsR.ok && domainsR.data.length ? domainsR.data : DEFAULT_DOMAINS.map((name, i) => ({ id: i, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name, placeholder: true }));
+export default async function Home() {
+  const [{ items }, faqR, testiR] = await Promise.all([getCatalogue(), listFaqs(), listTestimonials()]);
+  const discovery = toDiscovery(items);
+  const deck = DECK.map((s) => discovery.find((p) => p.slug === s)).filter((p): p is NonNullable<typeof p> => !!p);
   const faqs = faqR.ok ? faqR.data : [];
   const testimonials = testiR.ok ? testiR.data : [];
-  const articles = articlesR.ok ? articlesR.data.items.slice(0, 3) : [];
-  const stats = settingsR.ok ? (settingsR.data.stats ?? []).filter((s) => s.label && s.value) : [];
-  const featuredItems = featured.ok ? featured.data.items : [];
-  const latestItems = latest.ok ? latest.data.items : [];
-  const branches = branchesR.ok ? branchesR.data : [];
+  const techCount = (slug: string) => discovery.filter((p) => p.techSlugs.includes(slug)).length;
+  const topicCats = Object.entries(topicIndex.reduce<Record<string, number>>((acc, t) => { t.categories.forEach((c) => { acc[c] = (acc[c] ?? 0) + 1; }); return acc; }, {})).sort((a, b) => b[1] - a[1]);
+  const sampleTopics = topicIndex.filter((_, i) => i % 23 === 0).slice(0, 26);
 
   return (
     <>
-      {/* 01 HERO */}
-      <section className="hero-shell on-dark relative isolate overflow-hidden bg-navy text-white">
-        <div className="container-x grid min-h-[min(48rem,calc(100dvh-var(--header-h)))] items-center gap-10 py-14 lg:grid-cols-[0.92fr_1.08fr] lg:py-10">
-          <div className="max-w-2xl">
-            <p className="eyebrow flex items-center gap-2 !text-brand-lilac"><span className="inline-block h-2 w-2 rounded-full bg-brand-lilac shadow-[0_0_18px_rgba(228,211,234,.65)]" /> Engineering projects · Technical guidance</p>
-            <h1 className="display hero-title mt-6 text-[clamp(2.75rem,6vw,5.4rem)]">Build the project you&rsquo;ll be <span className="bg-gradient-to-r from-brand-lilac via-white to-brand-purple-light bg-clip-text text-transparent">proud to explain.</span></h1>
-            <p className="mt-7 max-w-xl text-lg leading-relaxed text-white/70">
-              Find a direction across software, AI, connected hardware and robotics—with technical guidance to shape the details.
+      {/* HERO */}
+      <section className="relative overflow-hidden">
+        <div className="container-x grid items-center gap-10 pb-16 pt-10 md:pt-14 lg:min-h-[calc(100dvh-var(--header-h))] lg:grid-cols-[1.08fr_1fr] lg:gap-6 lg:pb-20">
+          <div>
+            <p className="t-meta enter flex flex-wrap items-center gap-x-3 gap-y-1 text-plum">
+              <span className="rounded-md bg-plum-soft px-2 py-1 font-medium">Final-year project discovery</span>
+              <span className="text-muted">{DEGREES.join(" · ")}</span>
             </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/projects" className="btn btn-primary">Explore Projects <ArrowRight size={18} aria-hidden /></Link>
-              <Link href="/custom-project" className="btn btn-ghost">Share Your Idea</Link>
-            </div>
-            <form action="/projects" role="search" className="mt-9 flex max-w-xl gap-2 rounded-2xl border border-white/15 bg-white/[0.06] p-2 backdrop-blur-sm">
-              <input name="q" type="search" aria-label="Search projects" placeholder="Search project titles, technology, branch…" className="field min-w-0 flex-1 !border-transparent !bg-transparent !text-white placeholder:text-white/45 focus:!border-white/20 focus:!bg-white/5" />
-              <button className="btn shrink-0 bg-white text-ink hover:bg-brand-lilac">Search</button>
+            <h1 className="t-display enter enter-1 mt-6">
+              Ideas become projects. Projects become <span className="ink-mark">possibilities.</span>
+            </h1>
+            <p className="t-lead enter enter-2 mt-6">
+              Explore technology, discover meaningful project ideas, understand real implementations and build something you can confidently present.
+            </p>
+            <form action="/projects" role="search" className="enter enter-3 mt-8 flex max-w-xl items-center gap-2 rounded-2xl border-[1.5px] border-line-strong bg-card p-1.5 shadow-[0_14px_30px_-22px_rgba(36,29,43,.5)] focus-within:border-plum">
+              <Search size={19} className="ml-3 shrink-0 text-muted" aria-hidden />
+              <label htmlFor="hero-q" className="sr-only">Search projects</label>
+              <input id="hero-q" name="q" type="search" placeholder="Search a project, technology or branch" className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted" />
+              <button className="btn btn-primary shrink-0">Search</button>
             </form>
-            <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 font-mono text-[0.62rem] uppercase tracking-[0.14em] text-white/45">
-              {["Software", "AI & Data", "IoT & Embedded", "Robotics"].map((item) => <span key={item}>{item}</span>)}
+            <p className="enter enter-3 mt-3 text-sm text-muted">
+              Try{" "}
+              {["ESP32", "face recognition", "Android", "machine learning"].map((q, i) => (
+                <span key={q}>{i > 0 && ", "}<Link href={`/projects?q=${encodeURIComponent(q)}`} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">{q}</Link></span>
+              ))}
+            </p>
+            <div className="enter enter-4 mt-8 flex flex-wrap gap-3">
+              <Link href="/projects" className="btn btn-ink">Explore projects <ArrowRight size={18} aria-hidden /></Link>
+              <Link href="/finder" className="btn btn-ghost">Find my project</Link>
+              <Link href="/technologies" className="btn btn-ghost">Discover technologies</Link>
             </div>
           </div>
-          <EngineeringHeroVisual />
+          <HeroDeck items={deck} />
         </div>
       </section>
 
-      {/* 02 MARQUEE */}
-      <Marquee items={techs} />
-
-      {/* 03 CAPABILITIES (+ verified stats if backend provides them) */}
-      <section className="container-x py-16">
-        <ul className="grid gap-px overflow-hidden rounded-2xl border hairline bg-ink/10 sm:grid-cols-2 lg:grid-cols-4">
-          {["Project-focused technical guidance", "Software and hardware domains", "Structured project documentation", "Custom academic requirements"].map((t, i) => (
-            <li key={t} className="bg-ivory p-6"><span className="font-mono text-xs text-signal">0{i + 1}</span><p className="mt-3 text-lg font-medium leading-snug">{t}</p></li>
-          ))}
-        </ul>
-        {stats.length > 0 && (
-          <dl className="mt-10 grid grid-cols-2 gap-6 md:grid-cols-4">
-            {stats.map((s) => (<div key={s.label}><dd className="text-4xl font-semibold tracking-tight">{s.value}</dd><dt className="mt-1 text-sm text-slate-soft">{s.label}</dt></div>))}
-          </dl>
-        )}
-      </section>
-
-      {/* 04 WHAT WE DO */}
-      <section className="container-x pb-24">
-        <SectionHead eyebrow="What we do" title="Everything you need to move your project forward." lead="Explore our engineering, software and technical project capabilities." />
-        <div className="mt-14 grid items-start gap-5 md:grid-cols-6">
-          {SERVICES.map((s, i) => {
-            const span = [4, 2, 3, 3, 2, 4, 3, 3][i];
-            const colClass = span === 4 ? "md:col-span-4" : span === 2 ? "md:col-span-2" : "md:col-span-3";
-            return (
-              <Reveal key={s.slug} delay={(i % 3) * 60} className={colClass}>
-                <Link href={`/services/${s.slug}`} className={`group flex flex-col overflow-hidden rounded-3xl border hairline bg-ivory transition-shadow hover:shadow-[0_20px_50px_-24px_rgba(11,27,58,0.4)] ${i % 5 === 0 ? "md:flex-row" : ""}`}>
-                  <div className={`${i % 5 === 0 ? "md:w-1/2" : ""} overflow-hidden`}>
-                    <div className="transition-transform duration-700 group-hover:scale-105"><Photo slot={`services/${s.slug}`} alt={s.photo} subject={s.photo} sizes={span === 4 ? "(min-width:1024px) 50vw, (min-width:768px) 66vw, 100vw" : "(min-width:1024px) 33vw, (min-width:768px) 50vw, 100vw"} ratio={span === 2 ? "aspect-[16/10]" : "aspect-[16/9]"} /></div>
-                  </div>
-                  <div className="flex flex-1 flex-col p-6 md:p-7">
-                    <span className="font-mono text-xs text-signal">{s.n}</span>
-                    <h3 className="mt-2 text-2xl leading-tight">{s.title}</h3>
-                    <p className="mt-3 text-slate-soft">{s.summary}</p>
-                    <ul className="mt-4 flex flex-wrap gap-1.5">{s.tech.slice(0, 4).map((t) => <li key={t} className="rounded-full border hairline px-2.5 py-0.5 text-xs">{t}</li>)}</ul>
-                    <span className="mt-auto pt-5 text-sm font-medium text-cobalt">Explore service →</span>
-                  </div>
+      {/* START WHERE YOU ARE */}
+      <section className="border-y border-line bg-card" aria-labelledby="start-heading">
+        <div className="container-x py-14 md:py-20">
+          <h2 id="start-heading" className="t-h2 max-w-2xl">Wherever you are in your project, start here.</h2>
+          <ol className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-3">
+            {[
+              { n: "No topic yet", q: "“I don’t know what to build.”", a: "Answer six questions about your branch, skills and interests. The Project Finder explains why each project fits.", href: "/finder", cta: "Open the Project Finder", c: "bg-plum-soft" },
+              { n: "Have a topic", q: "“I have an idea, but where do I begin?”", a: "Browse 668 topic ideas in the Idea Lab, or share your own idea and what your guide expects.", href: "/project-topics", cta: "Visit the Idea Lab", c: "bg-saffron-soft" },
+              { n: "Building now", q: "“My review and viva are coming up.”", a: "Short guides on reports, PPTs, demos and viva questions — plus a checklist that tracks your progress.", href: "/learn", cta: "Go to the Learning Hub", c: "bg-emerald-soft" },
+            ].map((s) => (
+              <li key={s.n} className="bg-card">
+                <Link href={s.href} className="group flex h-full flex-col p-6 md:p-8">
+                  <span className={`t-meta w-fit rounded-md px-2 py-1 font-medium text-ink ${s.c}`}>{s.n}</span>
+                  <p className="mt-5 font-display text-2xl font-semibold leading-tight tracking-tight">{s.q}</p>
+                  <p className="mt-3 text-ink-2">{s.a}</p>
+                  <span className="mt-auto pt-6 font-semibold text-plum group-hover:underline group-hover:underline-offset-4">{s.cta} →</span>
                 </Link>
-              </Reveal>
-            );
-          })}
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      {/* 05 SPECIALIST EXPERIENCE */}
-      <section className="on-dark bg-ink py-24 text-white">
-        <div className="container-x grid gap-14 lg:grid-cols-2 lg:items-center">
+      {/* TRACKS */}
+      <section className="container-x section" aria-labelledby="tracks-heading">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+          <SectionHead id="tracks-heading" eyebrow={`${items.length} projects in the catalogue`} title="Pick a track. See what students build." lead="Every project lists its real technology stack, key features and what you receive — open one to see what you'd learn and need." />
+        </div>
+        <TrackExplorer items={discovery} />
+      </section>
+
+      {/* TECHNOLOGY WALL */}
+      <section className="night on-dark" aria-labelledby="tech-heading">
+        <div className="container-x section">
+          <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:items-start">
+            <div className="lg:sticky lg:top-28">
+              <SectionHead dark id="tech-heading" eyebrow="Technology explorer" title="Learn the stack before you pick the project." lead="Each technology page explains what it is, what you'll learn, what to install and what examiners ask — with the projects that use it." />
+              <Link href="/technologies" className="btn mt-8 bg-saffron text-ink hover:bg-[#f0c75a]">Explore all technologies</Link>
+            </div>
+            <div className="space-y-8">
+              {GROUPS.map((g) => (
+                <div key={g}>
+                  <p className="t-meta mb-3 text-white/55">{g}</p>
+                  <ul className="flex flex-wrap gap-2">
+                    {TECH.filter((t) => t.group === g).map((t) => {
+                      const n = techCount(t.slug);
+                      return (
+                        <li key={t.slug}>
+                          <Link href={`/technologies/${t.slug}`} className="group inline-flex min-h-12 items-center gap-3 rounded-xl border border-white/15 bg-white/[0.04] px-4 transition-colors hover:border-saffron hover:bg-white/[0.08]">
+                            <span className="font-display text-lg font-semibold">{t.name}</span>
+                            {n > 0 && <span className="t-meta rounded bg-white/10 px-1.5 py-0.5 text-white/75">{n}</span>}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+              <p className="text-sm text-white/60">Numbers show how many catalogue projects list that technology.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* WHAT YOU GET + HOW IT WORKS */}
+      <section className="container-x section" aria-labelledby="support-heading">
+        <div className="grid gap-12 lg:grid-cols-2">
           <div>
-            <SectionHead dark eyebrow="Specialist areas" title="Engineering meets practical implementation." lead="From neural networks to motor controllers, we help you connect theory to something that actually runs." />
-            <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-3 text-white/85">
-              {["AI and machine learning", "Computer vision", "NLP", "Robotics", "Embedded systems", "Industrial automation", "Electronics", "Hardware integration"].map((t) => (
-                <li key={t} className="flex items-center gap-2.5"><Check size={16} className="text-signal" aria-hidden />{t}</li>
+            <SectionHead id="support-heading" eyebrow="How it works" title="From topic to viva, in three steps." />
+            <ol className="relative mt-10 space-y-8 border-l-2 border-dashed border-line-strong pl-8">
+              {PROCESS.map((s, i) => (
+                <li key={s.title} className="relative">
+                  <span className="absolute -left-[2.85rem] grid h-9 w-9 place-items-center rounded-full border-2 border-plum bg-paper font-mono text-sm font-medium text-plum">{i + 1}</span>
+                  <h3 className="t-h3">{s.title}</h3>
+                  <p className="mt-1.5 text-ink-2">{s.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="sheet grid-paper p-6 md:p-8">
+            <p className="t-meta text-muted">What you get with every project</p>
+            <ul className="mt-5 divide-y divide-line">
+              {PROJECT_SUPPORT.map((s) => (
+                <li key={s.title} className="flex gap-4 py-4">
+                  <span className="mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-plum text-xs font-bold text-white" aria-hidden>✓</span>
+                  <span><span className="block font-display text-lg font-semibold">{s.title}</span><span className="text-ink-2">{s.text}</span></span>
+                </li>
               ))}
             </ul>
-          </div>
-          <Photo slot="home/engineering-lab" alt="Illustrative Arduino Uno board and breadboard on a dark work surface" subject="Illustrative engineering hardware" sizes="(min-width:1024px) 50vw, 100vw" ratio="aspect-[5/4]" className="rounded-3xl" />
-        </div>
-      </section>
-
-      {/* 06 CHALLENGES */}
-      <section className="container-x py-24">
-        <SectionHead eyebrow="Have a project challenge?" title="Stuck on something? Start here." />
-        <div className="mt-12 divide-y hairline border-y hairline">
-          {CHALLENGES.map(([q, a, href]) => (
-            <Reveal key={q}>
-              <Link href={href} className="group grid gap-3 py-8 md:grid-cols-2 md:gap-12">
-                <p className="text-2xl leading-snug tracking-tight">&ldquo;{q}&rdquo;</p>
-                <p className="flex items-start justify-between gap-6 text-slate-soft"><span>{a}</span><ArrowRight className="mt-1 shrink-0 transition-transform group-hover:translate-x-1" size={20} aria-hidden /></p>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* 07 FEATURED + LATEST PROJECTS */}
-      <section className="container-x pb-24">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <SectionHead eyebrow="Featured projects" title="Projects worth exploring." />
-          <div className="flex flex-wrap items-center gap-5">
-            <ArrowLink href="/projects">Browse all projects</ArrowLink>
-            <ArrowLink href="/project-topics">Search the supplied topic bank</ArrowLink>
+            <p className="mt-4 text-sm text-muted">Exact deliverables are listed on each project page and confirmed when you enquire.</p>
           </div>
         </div>
-        {featuredItems.length > 0 ? (
-          <FeaturedProjectShowcase projects={featuredItems} />
-        ) : (
-          <p className="mt-10 rounded-2xl border border-dashed hairline p-8 text-slate-soft">{featured.ok ? "Featured projects will appear here once they are published." : "Projects are temporarily unavailable. Please check back shortly."}</p>
-        )}
-        {latestItems.length > 0 && (
-          <>
-            <h3 className="mt-20 text-2xl">Recently added</h3>
-            <div className="mt-8 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{latestItems.slice(0, 3).map((p) => <ProjectCard key={p.slug} p={p} />)}</div>
-          </>
-        )}
       </section>
 
-      {/* 08 DEMONSTRATIONS */}
-      <section className="on-dark bg-navy py-24 text-white">
-        <div className="container-x grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+      {/* LEARNING HUB */}
+      <section className="border-y border-line bg-card" aria-labelledby="learn-heading">
+        <div className="container-x section">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <SectionHead id="learn-heading" eyebrow="Learning Hub" title="Short guides for every stage of the year." />
+            <Link href="/checklist" className="btn btn-ghost">Track your progress with the checklist</Link>
+          </div>
+          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {STAGES.map((s, i) => (
+              <div key={s.key}>
+                <p className="t-meta text-plum">Stage {i + 1}</p>
+                <h3 className="t-h3 mt-1">{s.label}</h3>
+                <ul className="mt-4 space-y-1 border-t border-line pt-3">
+                  {GUIDES.filter((g) => g.stage === s.key).map((g) => (
+                    <li key={g.slug}><Link href={`/learn/${g.slug}`} className="flex min-h-11 items-start justify-between gap-3 py-1.5 hover:text-plum"><span className="font-medium leading-snug">{g.title.replace(/^How to /, "").replace(/^./, (c) => c.toUpperCase())}</span><span className="t-meta shrink-0 pt-0.5 text-muted">{g.minutes}m</span></Link></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* IDEA LAB */}
+      <section className="section overflow-hidden" aria-labelledby="ideas-heading">
+        <div className="container-x grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center [&>*]:min-w-0">
           <div>
-            <SectionHead dark eyebrow="Interactive demonstrations" title="Inspect the hardware before you build it." lead="Projects with a 3D model published by our team can be rotated, zoomed and inspected right in the browser." />
-            <div className="mt-8"><Link href="/showcase" className="btn btn-primary">Open the showcase</Link></div>
+            <SectionHead id="ideas-heading" eyebrow={`Idea Lab · ${topicIndex.length} topic ideas`} title="Need inspiration? Start from a real-world problem." lead="Topic titles from our final-year topic lists, grouped by problem area and technology. Pick one as a starting point and shape it with your guide." />
+            <ul className="mt-7 flex flex-wrap gap-2">
+              {topicCats.slice(0, 10).map(([c, n]) => (
+                <li key={c}><Link href={`/project-topics?category=${encodeURIComponent(c)}`} className="chip">{c} <span className="t-meta text-muted">{n}</span></Link></li>
+              ))}
+            </ul>
+            <Link href="/project-topics" className="btn btn-ink mt-8">Open the Idea Lab</Link>
           </div>
-          <div className="aspect-[4/3] overflow-hidden rounded-3xl"><HeroStage /></div>
+          <div className="relative -mx-4 space-y-3 sm:mx-0" aria-label="Sample topic ideas">
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="marquee overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
+                <ul className="marquee-track flex gap-3" style={{ animationDirection: row % 2 ? "reverse" : "normal", animationDuration: `${70 + row * 15}s` }}>
+                  {[...sampleTopics.slice(row * 8, row * 8 + 9), ...sampleTopics.slice(row * 8, row * 8 + 9)].map((t, i) => (
+                    <li key={`${t.id}-${i}`} aria-hidden={i >= 9 ? true : undefined} className="sheet shrink-0 px-4 py-3 text-[0.95rem] font-medium">{t.title.replace(/\.$/, "")}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* 09 DOMAINS */}
-      <section className="container-x py-24">
-        <SectionHead eyebrow="Engineering domains" title="Find your field." />
-        <DomainTabs domains={domains} />
-        {branches.length > 0 && (
-          <p className="mt-10 text-sm text-slate-soft">Also browse by branch: {branches.slice(0, 8).map((b, i) => (<span key={b.slug}>{i > 0 && " · "}<Link className="underline underline-offset-4 hover:text-ink" href={`/branches/${b.slug}`}>{b.name}</Link></span>))}</p>
-        )}
-      </section>
-
-      {/* 10 DELIVERABLES */}
-      <section className="border-y hairline bg-ivory py-20">
-        <div className="container-x grid gap-10 lg:grid-cols-[1fr_1.4fr]">
-          <SectionHead eyebrow="What you receive" title="Support that goes beyond the code." lead="Availability depends on the project; details are confirmed when you discuss your requirements." />
-          <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-            {DELIVERABLES.map((d) => (<li key={d} className="flex items-center gap-3 border-b hairline py-3"><Check size={16} className="text-cobalt" aria-hidden />{d}</li>))}
-          </ul>
-        </div>
-      </section>
-
-      {/* 11 PROCESS */}
-      <section className="container-x py-24">
-        <SectionHead eyebrow="How it works" title="Six steps from idea to viva." />
-        <ProcessTimeline steps={PROCESS} />
-      </section>
-
-      {/* 12 CUSTOM CTA */}
-      <section className="container-x pb-24">
-        <div className="on-dark relative overflow-hidden rounded-[2rem] bg-cobalt p-10 text-white md:p-16">
-          <h2 className="h2 max-w-2xl">Have an idea of your own?</h2>
-          <p className="mt-5 max-w-xl text-lg text-white/80">Share your project requirements with us. Tell us what you want to build and what your college or guide expects.</p>
-          <Link href="/custom-project" className="btn mt-8 bg-white text-ink hover:bg-white/90">Build Your Project Brief <ArrowRight size={18} aria-hidden /></Link>
-        </div>
-      </section>
-
-      {/* 13 EXPERIENCES — only real testimonials */}
+      {/* TESTIMONIALS — only when published by the admin */}
       {testimonials.length > 0 && (
-        <section className="container-x pb-24">
-          <SectionHead eyebrow="Student experiences" title="In their words." />
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
+        <section className="container-x pb-20" aria-labelledby="voices-heading">
+          <SectionHead id="voices-heading" title="From students who built with us." />
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
             {testimonials.slice(0, 3).map((t, i) => (
-              <figure key={t.id ?? i} className="rounded-2xl border hairline bg-ivory p-7"><blockquote className="leading-relaxed">&ldquo;{t.quote}&rdquo;</blockquote><figcaption className="mt-5 text-sm text-slate-soft">{t.name}{t.role ? `, ${t.role}` : ""}</figcaption></figure>
+              <figure key={t.id ?? i} className="sheet p-6"><blockquote className="leading-relaxed">“{t.quote}”</blockquote><figcaption className="mt-4 text-sm text-muted">{t.name}{t.role ? `, ${t.role}` : ""}</figcaption></figure>
             ))}
           </div>
         </section>
       )}
 
-      {/* 14 KNOWLEDGE */}
-      {articles.length > 0 && (
-        <section className="container-x pb-24">
-          <div className="flex flex-wrap items-end justify-between gap-6"><SectionHead eyebrow="Knowledge centre" title="Ideas, guides and topics." /><ArrowLink href="/knowledge">All articles</ArrowLink></div>
-          <div className="mt-10 grid gap-8 md:grid-cols-3">
-            {articles.map((a) => (
-              <article key={a.slug}><Link href={`/articles/${a.slug}`} className="group block">{a.imageUrl && <Photo src={a.imageUrl} alt={a.title} sizes="(min-width:1024px) 33vw, (min-width:768px) 50vw, 100vw" ratio="aspect-[16/10]" className="rounded-2xl" />}<h3 className={`${a.imageUrl ? "mt-4" : "border-t hairline pt-5"} text-xl group-hover:underline group-hover:underline-offset-4`}>{a.title}</h3>{a.excerpt && <p className="mt-2 line-clamp-2 text-slate-soft">{a.excerpt}</p>}</Link></article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 15 FAQ */}
+      {/* FAQ — only when published */}
       {faqs.length > 0 && (
-        <section className="container-x pb-24">
-          <SectionHead eyebrow="FAQ" title="Questions students ask." />
-          <div className="mt-10 max-w-4xl"><FaqList faqs={faqs.slice(0, 8)} /></div>
-          <JsonLd data={faqJsonLd(faqs.slice(0, 8))} />
+        <section className="container-x pb-20" aria-labelledby="faq-heading">
+          <SectionHead id="faq-heading" title="Questions students ask." />
+          <div className="mt-8 max-w-3xl"><FaqList faqs={faqs.slice(0, 6)} /></div>
+          <JsonLd data={faqJsonLd(faqs.slice(0, 6))} />
         </section>
       )}
-
-      {/* 16 FINAL BRIEF */}
-      <section id="brief" className="border-t hairline bg-ivory py-24">
-        <div className="container-x grid gap-12 lg:grid-cols-[1fr_1.4fr]">
-          <SectionHead eyebrow="Project brief" title="Tell us what you want to build." lead="Share a few details and we will come back to you with technical guidance." />
-          <EnquiryForm branches={branches} domains={domainsR.ok ? domainsR.data : []} />
-        </div>
-      </section>
     </>
   );
 }

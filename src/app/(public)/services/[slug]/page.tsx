@@ -2,11 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
-import Photo from "@/components/ui/Photo";
 import { Breadcrumbs } from "@/components/ui/Bits";
-import ProjectCard from "@/components/projects/ProjectCard";
-import { SERVICES, PROCESS } from "@/lib/site";
-import { listProjects } from "@/lib/api/services";
+import { PROCESS, SERVICES, whatsappLink } from "@/lib/site";
+import { GUIDES } from "@/lib/guides";
 import { meta } from "@/lib/seo";
 
 export function generateStaticParams() { return SERVICES.map((s) => ({ slug: s.slug })); }
@@ -18,33 +16,55 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return s ? meta({ title: s.title, description: s.summary, path: `/services/${s.slug}` }) : {};
 }
 
+const GUIDE_FOR: Record<string, string[]> = {
+  "final-year-projects": ["choose-a-final-year-project", "viva-preparation"],
+  "mini-projects": ["choose-a-final-year-project", "set-up-your-environment"],
+  documentation: ["prepare-a-project-report", "create-uml-diagrams", "prepare-project-ppt"],
+  "ieee-paper-support": ["write-a-project-abstract", "prepare-a-synopsis"],
+  "internship-program": ["git-and-github-basics", "understand-source-code"],
+  "workshops-training": ["set-up-your-environment"],
+};
+
 export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const s = SERVICES.find((x) => x.slug === slug);
   if (!s) notFound();
-  const examples = await listProjects({ q: s.tech[0], pageSize: 3 });
-  const related = SERVICES.filter((x) => x.slug !== s.slug).slice(0, 3);
+  const guides = GUIDES.filter((g) => GUIDE_FOR[s.slug]?.includes(g.slug));
+  const others = SERVICES.filter((x) => x.slug !== s.slug);
   return (
     <>
       <Breadcrumbs items={[{ name: "Services", path: "/services" }, { name: s.title, path: `/services/${s.slug}` }]} />
-      <header className="container-x grid gap-10 py-12 lg:grid-cols-2 lg:items-center">
-        <div>
-          <p className="eyebrow">Service {s.n}</p>
-          <h1 className="h2 mt-4 !text-[clamp(2.2rem,5vw,4rem)]">{s.title}</h1>
-          <p className="mt-5 text-lg leading-relaxed text-slate-soft">{s.summary}</p>
-          <div className="mt-8 flex flex-wrap gap-3"><Link href="/custom-project" className="btn btn-primary">Request Consultation</Link><Link href="/projects" className="btn btn-ghost">Browse Projects</Link></div>
+      <header className="container-x pb-12 pt-8">
+        <p className="t-meta text-plum">{s.forWho}</p>
+        <h1 className="t-h1 mt-4 max-w-3xl">{s.title}</h1>
+        <p className="t-lead mt-5">{s.summary}</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <a href={whatsappLink(`Hi, I want details about ${s.title}.`)} target="_blank" rel="noopener noreferrer" className="btn btn-wa">Ask on WhatsApp</a>
+          <Link href={`/contact?service=${s.slug}`} className="btn btn-ghost">Send an enquiry</Link>
+          {s.slug === "final-year-projects" || s.slug === "mini-projects" ? <Link href="/projects" className="btn btn-ghost">Browse projects</Link> : null}
         </div>
-        <Photo slot={`services/${s.slug}`} alt={s.photo} subject={s.photo} sizes="(min-width:1024px) 45vw, 100vw" ratio="aspect-[4/3]" className="rounded-3xl" eager />
       </header>
-      <div className="container-x grid gap-14 py-12 lg:grid-cols-2">
-        <section><h2 className="text-2xl">What&rsquo;s covered</h2><ul className="mt-5 space-y-3">{s.benefits.map((b) => <li key={b} className="flex gap-3"><Check size={18} className="mt-1 shrink-0 text-cobalt" aria-hidden />{b}</li>)}</ul></section>
-        <section><h2 className="text-2xl">Technologies</h2><ul className="mt-5 flex flex-wrap gap-2">{s.tech.map((t) => <li key={t} className="rounded-full border hairline px-4 py-1.5">{t}</li>)}</ul></section>
+      <div className="container-x grid gap-6 pb-12 lg:grid-cols-2">
+        <section className="sheet p-6 md:p-8" aria-labelledby="inc-h">
+          <h2 id="inc-h" className="t-h3">What&rsquo;s included</h2>
+          <ul className="mt-5 space-y-3">{s.detail.map((b) => <li key={b} className="flex gap-3"><Check size={18} className="mt-1 shrink-0 text-plum" aria-hidden />{b}</li>)}</ul>
+          <p className="mt-5 text-sm text-muted">Scope and timelines are confirmed when you discuss your requirements.</p>
+        </section>
+        <section className="sheet p-6 md:p-8" aria-labelledby="how-h">
+          <h2 id="how-h" className="t-h3">How it works</h2>
+          <ol className="mt-5 space-y-4">{PROCESS.map((p, i) => <li key={p.title} className="flex gap-4"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-plum font-mono text-sm text-plum">{i + 1}</span><span><span className="block font-semibold">{p.title}</span><span className="text-ink-2">{p.text}</span></span></li>)}</ol>
+        </section>
       </div>
-      {examples.ok && examples.data.items.length > 0 && (
-        <section className="container-x py-12"><h2 className="mb-8 text-2xl">Example projects</h2><div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{examples.data.items.map((p) => <ProjectCard key={p.slug} p={p} />)}</div></section>
+      {guides.length > 0 && (
+        <section className="container-x pb-12" aria-labelledby="g-h">
+          <h2 id="g-h" className="t-meta mb-3 text-muted">Free guides that help</h2>
+          <ul className="grid gap-3 md:grid-cols-3">{guides.map((g) => <li key={g.slug}><Link href={`/learn/${g.slug}`} className="sheet lift block p-5"><span className="font-semibold">{g.title}</span><span className="t-meta mt-2 block text-muted">{g.minutes} min read</span></Link></li>)}</ul>
+        </section>
       )}
-      <section className="container-x py-12"><h2 className="text-2xl">How it works</h2><ol className="mt-6 grid gap-px overflow-hidden rounded-2xl border hairline bg-ink/10 sm:grid-cols-2 lg:grid-cols-3">{PROCESS.map(([n, t, d]) => <li key={n} className="bg-ivory p-6"><span className="font-mono text-xs text-signal">{n}</span><h3 className="mt-2 text-lg">{t}</h3><p className="mt-1 text-sm text-slate-soft">{d}</p></li>)}</ol></section>
-      <section className="container-x py-12"><h2 className="text-2xl">Related services</h2><ul className="mt-5 grid gap-4 md:grid-cols-3">{related.map((r) => <li key={r.slug}><Link href={`/services/${r.slug}`} className="block rounded-2xl border hairline bg-ivory p-6 hover:border-ink"><span className="font-mono text-xs text-signal">{r.n}</span><p className="mt-2 text-lg font-medium">{r.title}</p></Link></li>)}</ul></section>
+      <section className="container-x pb-6" aria-labelledby="o-h">
+        <h2 id="o-h" className="t-meta mb-3 text-muted">Other services</h2>
+        <ul className="flex flex-wrap gap-2">{others.map((r) => <li key={r.slug}><Link href={`/services/${r.slug}`} className="chip">{r.title}</Link></li>)}</ul>
+      </section>
     </>
   );
 }

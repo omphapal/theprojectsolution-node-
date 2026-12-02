@@ -1,0 +1,569 @@
+{
+  "source": "https://www.theprojectsolution.in/projects.php",
+  "capturedAt": "2026-12-02",
+  "note": "Captured verbatim from the live public website. Fields not shown publicly are intentionally absent.",
+  "projects": [
+    {
+      "slug": "women-safety-app-live-location",
+      "title": "Women Safety App with Live Location Sharing",
+      "branch": "Computer / IT",
+      "projectType": "Android",
+      "category": "Android",
+      "categorySlug": "android",
+      "abstract": "A personal safety application that sends an SOS alert with live GPS location to pre-saved emergency contacts with a single tap or by shaking the phone.",
+      "technologies": [
+        "Android (Java)",
+        "Firebase",
+        "Google Maps API"
+      ],
+      "features": [
+        "One-tap SOS alert",
+        "Shake-to-alert gesture",
+        "Live location tracking on map",
+        "Nearby police station finder",
+        "Emergency contact management"
+      ],
+      "deliverables": [
+        "Full source code",
+        "APK file",
+        "Project report (Black book)",
+        "PPT presentation",
+        "Setup video + remote installation"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=women-safety-app-live-location",
+      "listingOrder": 1
+    },
+    {
+      "slug": "smart-medicine-reminder-app",
+      "title": "Smart Medicine Reminder App",
+      "branch": "Computer / IT",
+      "projectType": "Android",
+      "category": "Android",
+      "categorySlug": "android",
+      "abstract": "Helps patients and elderly people take medicines on time with scheduled reminders, dosage tracking and refill alerts.",
+      "technologies": [
+        "Android (Kotlin)",
+        "Room DB",
+        "AlarmManager"
+      ],
+      "features": [
+        "Multiple daily reminders",
+        "Dosage history",
+        "Refill alerts",
+        "Caretaker notifications"
+      ],
+      "deliverables": [
+        "Full source code",
+        "APK file",
+        "Project report",
+        "PPT presentation"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=smart-medicine-reminder-app",
+      "listingOrder": 2
+    },
+    {
+      "slug": "college-event-management-app",
+      "title": "College Event Management App",
+      "branch": "Computer / IT",
+      "projectType": "Android",
+      "category": "Android",
+      "categorySlug": "android",
+      "abstract": "An app for colleges to publish events, accept registrations and send push notifications to students.",
+      "technologies": [
+        "Android (Java)",
+        "Firebase Firestore"
+      ],
+      "features": [
+        "Event listing & registration",
+        "QR code entry pass",
+        "Push notifications",
+        "Admin dashboard"
+      ],
+      "deliverables": [
+        "Full source code",
+        "APK file",
+        "Project report",
+        "PPT presentation"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=college-event-management-app",
+      "listingOrder": 3
+    },
+    {
+      "slug": "face-recognition-attendance-system",
+      "title": "Face Recognition Attendance System",
+      "branch": "Computer / IT",
+      "projectType": "Python",
+      "category": "Python",
+      "categorySlug": "python",
+      "abstract": "Marks student attendance automatically by recognising faces from a webcam feed and stores records in a database with Excel export.",
+      "technologies": [
+        "Python",
+        "OpenCV",
+        "Tkinter",
+        "MySQL"
+      ],
+      "features": [
+        "Face registration",
+        "Real-time recognition",
+        "Excel/CSV export",
+        "Admin login"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Project report",
+        "PPT presentation",
+        "Remote installation"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=face-recognition-attendance-system",
+      "listingOrder": 4
+    },
+    {
+      "slug": "online-examination-system",
+      "title": "Online Examination System",
+      "branch": "Computer / IT",
+      "projectType": "Web",
+      "category": "Web Development",
+      "categorySlug": "web",
+      "abstract": "Web portal to conduct MCQ exams with timer, auto evaluation and result generation.",
+      "technologies": [
+        "PHP",
+        "MySQL",
+        "Bootstrap",
+        "JavaScript"
+      ],
+      "features": [
+        "Question bank management",
+        "Timed exams",
+        "Auto result calculation",
+        "Student and teacher login"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Database file",
+        "Project report",
+        "PPT presentation"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=online-examination-system",
+      "listingOrder": 5
+    },
+    {
+      "slug": "ecommerce-website-mern",
+      "title": "E-Commerce Website (MERN Stack)",
+      "branch": "Computer / IT",
+      "projectType": "Web",
+      "category": "Web Development",
+      "categorySlug": "web",
+      "abstract": "A full-featured online shop with product catalogue, cart, payment gateway integration and admin panel.",
+      "technologies": [
+        "MongoDB",
+        "Express",
+        "React",
+        "Node.js"
+      ],
+      "features": [
+        "Product search and filters",
+        "Cart and wishlist",
+        "Payment gateway (test mode)",
+        "Order management"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Project report",
+        "PPT presentation",
+        "Deployment guide"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=ecommerce-website-mern",
+      "listingOrder": 6
+    },
+    {
+      "slug": "heart-disease-prediction-ml",
+      "title": "Heart Disease Prediction using Machine Learning",
+      "branch": "AI-ML & Data Science",
+      "projectType": "AI/ML",
+      "category": "AI / ML",
+      "categorySlug": "ai-ml",
+      "abstract": "Predicts the risk of heart disease from patient health parameters using classification algorithms and compares their accuracy.",
+      "technologies": [
+        "Python",
+        "Scikit-learn",
+        "Flask"
+      ],
+      "features": [
+        "Data preprocessing & EDA",
+        "Random Forest / SVM / KNN comparison",
+        "Flask web interface",
+        "Accuracy graphs"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Dataset",
+        "Project report",
+        "PPT presentation"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=heart-disease-prediction-ml",
+      "listingOrder": 7
+    },
+    {
+      "slug": "fruit-disease-detection-cnn",
+      "title": "Fruit Disease Detection using CNN",
+      "branch": "AI-ML & Data Science",
+      "projectType": "AI/ML",
+      "category": "AI / ML",
+      "categorySlug": "ai-ml",
+      "abstract": "Detects diseases on fruit images using a convolutional neural network and suggests remedies.",
+      "technologies": [
+        "Python",
+        "TensorFlow/Keras",
+        "OpenCV"
+      ],
+      "features": [
+        "Image upload and detection",
+        "CNN model training",
+        "Remedy suggestions",
+        "Accuracy / loss plots"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Dataset",
+        "Trained model",
+        "Project report"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=fruit-disease-detection-cnn",
+      "listingOrder": 8
+    },
+    {
+      "slug": "smart-irrigation-system-esp32",
+      "title": "Smart Irrigation System using ESP32",
+      "branch": "Electronics & Telecom",
+      "projectType": "IoT",
+      "category": "IoT",
+      "categorySlug": "iot",
+      "abstract": "Automatically waters plants based on soil moisture and lets the farmer monitor and control the pump from a mobile app.",
+      "technologies": [
+        "ESP32",
+        "Soil Moisture Sensor",
+        "Blynk / Firebase"
+      ],
+      "features": [
+        "Soil moisture monitoring",
+        "Auto / manual pump control",
+        "Mobile app dashboard",
+        "Water usage log"
+      ],
+      "deliverables": [
+        "Hardware kit (optional)",
+        "Source code",
+        "Circuit diagram",
+        "Project report"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=smart-irrigation-system-esp32",
+      "listingOrder": 9
+    },
+    {
+      "slug": "blockchain-certificate-verification",
+      "title": "Blockchain Based Certificate Verification",
+      "branch": "Computer / IT",
+      "projectType": "Web",
+      "category": "Blockchain",
+      "categorySlug": "blockchain",
+      "abstract": "Issues tamper-proof academic certificates on the blockchain and lets employers verify them instantly.",
+      "technologies": [
+        "Solidity",
+        "Ethereum (Ganache)",
+        "Web3.js",
+        "React"
+      ],
+      "features": [
+        "Certificate issue by institute",
+        "QR based verification",
+        "Smart contract on Ethereum",
+        "MetaMask integration"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Smart contract",
+        "Project report",
+        "PPT presentation"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=blockchain-certificate-verification",
+      "listingOrder": 10
+    },
+    {
+      "slug": "canteen-food-ordering-app",
+      "title": "Online Food Ordering App for Canteen",
+      "branch": "Computer / IT",
+      "projectType": "Android",
+      "category": "Android",
+      "categorySlug": "android",
+      "abstract": "Students can browse the canteen menu, place orders and pay online, reducing queue time.",
+      "technologies": [
+        "Android (Java)",
+        "PHP API",
+        "MySQL"
+      ],
+      "features": [
+        "Menu with categories",
+        "Cart and checkout",
+        "Order status tracking",
+        "Admin panel for canteen"
+      ],
+      "deliverables": [
+        "Full source code",
+        "APK file",
+        "Database file",
+        "Project report"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=canteen-food-ordering-app",
+      "listingOrder": 11
+    },
+    {
+      "slug": "library-management-system-django",
+      "title": "Library Management System (Django)",
+      "branch": "Computer / IT",
+      "projectType": "Python",
+      "category": "Python",
+      "categorySlug": "python",
+      "abstract": "Complete library system with book issue/return, fine calculation and student portal.",
+      "technologies": [
+        "Python",
+        "Django",
+        "SQLite/MySQL",
+        "Bootstrap"
+      ],
+      "features": [
+        "Book catalogue",
+        "Issue / return tracking",
+        "Automatic fine calculation",
+        "Student and admin roles"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Project report",
+        "PPT presentation"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=library-management-system-django",
+      "listingOrder": 12
+    },
+    {
+      "slug": "python-voice-assistant-desktop",
+      "title": "Voice Assistant for Desktop",
+      "branch": "Computer / IT",
+      "projectType": "Python",
+      "category": "Python",
+      "categorySlug": "python",
+      "abstract": "A Jarvis-style desktop assistant that performs tasks like opening apps, searching the web and reading news on voice commands.",
+      "technologies": [
+        "Python",
+        "SpeechRecognition",
+        "pyttsx3"
+      ],
+      "features": [
+        "Voice commands",
+        "Web & Wikipedia search",
+        "Open applications",
+        "Weather and news"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Project report",
+        "PPT presentation"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=python-voice-assistant-desktop",
+      "listingOrder": 13
+    },
+    {
+      "slug": "hospital-management-system",
+      "title": "Hospital Management System",
+      "branch": "Computer / IT",
+      "projectType": "Web",
+      "category": "Web Development",
+      "categorySlug": "web",
+      "abstract": "Manages patients, doctors, appointments and billing for a small hospital or clinic.",
+      "technologies": [
+        "PHP / Laravel",
+        "MySQL"
+      ],
+      "features": [
+        "Appointment booking",
+        "Patient records",
+        "Billing and invoices",
+        "Doctor dashboard"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Database file",
+        "Project report"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=hospital-management-system",
+      "listingOrder": 14
+    },
+    {
+      "slug": "credit-card-fraud-detection",
+      "title": "Credit Card Fraud Detection",
+      "branch": "AI-ML & Data Science",
+      "projectType": "AI/ML",
+      "category": "AI / ML",
+      "categorySlug": "ai-ml",
+      "abstract": "Identifies fraudulent transactions in highly imbalanced data using sampling techniques and gradient boosting.",
+      "technologies": [
+        "Python",
+        "Pandas",
+        "XGBoost",
+        "Streamlit"
+      ],
+      "features": [
+        "SMOTE balancing",
+        "XGBoost model",
+        "Streamlit dashboard",
+        "Confusion matrix & ROC"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Dataset",
+        "Project report"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=credit-card-fraud-detection",
+      "listingOrder": 15
+    },
+    {
+      "slug": "fake-news-detection-nlp",
+      "title": "Fake News Detection using NLP",
+      "branch": "AI-ML & Data Science",
+      "projectType": "AI/ML",
+      "category": "AI / ML",
+      "categorySlug": "ai-ml",
+      "abstract": "Classifies news articles as real or fake using natural language processing techniques.",
+      "technologies": [
+        "Python",
+        "NLTK",
+        "TF-IDF",
+        "Logistic Regression"
+      ],
+      "features": [
+        "Text cleaning pipeline",
+        "TF-IDF vectorisation",
+        "Web interface",
+        "Model comparison"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Dataset",
+        "Project report",
+        "PPT presentation"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=fake-news-detection-nlp",
+      "listingOrder": 16
+    },
+    {
+      "slug": "stock-price-prediction-lstm",
+      "title": "Stock Price Prediction using LSTM",
+      "branch": "AI-ML & Data Science",
+      "projectType": "AI/ML",
+      "category": "AI / ML",
+      "categorySlug": "ai-ml",
+      "abstract": "Forecasts stock closing prices using a Long Short-Term Memory neural network trained on historical data.",
+      "technologies": [
+        "Python",
+        "Keras LSTM",
+        "yfinance",
+        "Matplotlib"
+      ],
+      "features": [
+        "Historical data download",
+        "LSTM model",
+        "Prediction vs actual graph",
+        "Web UI"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Project report",
+        "PPT presentation"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=stock-price-prediction-lstm",
+      "listingOrder": 17
+    },
+    {
+      "slug": "iot-home-automation",
+      "title": "IoT Based Home Automation",
+      "branch": "Electronics & Telecom",
+      "projectType": "IoT",
+      "category": "IoT",
+      "categorySlug": "iot",
+      "abstract": "Control home appliances like lights and fans with a mobile app or voice commands over Wi-Fi.",
+      "technologies": [
+        "NodeMCU",
+        "Relay Module",
+        "Google Assistant"
+      ],
+      "features": [
+        "App control",
+        "Voice control",
+        "Schedule timers",
+        "Energy status"
+      ],
+      "deliverables": [
+        "Hardware kit (optional)",
+        "Source code",
+        "Circuit diagram",
+        "Project report"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=iot-home-automation",
+      "listingOrder": 18
+    },
+    {
+      "slug": "iot-smart-parking-system",
+      "title": "Smart Parking System",
+      "branch": "Electronics & Telecom",
+      "projectType": "IoT",
+      "category": "IoT",
+      "categorySlug": "iot",
+      "abstract": "Shows real-time availability of parking slots on a web dashboard using IR sensors.",
+      "technologies": [
+        "Arduino",
+        "IR Sensors",
+        "ESP8266",
+        "Web Dashboard"
+      ],
+      "features": [
+        "Slot detection",
+        "Live web dashboard",
+        "Entry gate automation",
+        "Display board"
+      ],
+      "deliverables": [
+        "Hardware kit (optional)",
+        "Source code",
+        "Project report"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=iot-smart-parking-system",
+      "listingOrder": 19
+    },
+    {
+      "slug": "decentralised-voting-system",
+      "title": "Decentralised Voting System",
+      "branch": "Computer / IT",
+      "projectType": "Web",
+      "category": "Blockchain",
+      "categorySlug": "blockchain",
+      "abstract": "A transparent e-voting application where each vote is recorded on the blockchain to prevent tampering.",
+      "technologies": [
+        "Solidity",
+        "Truffle",
+        "Web3.js"
+      ],
+      "features": [
+        "Voter registration",
+        "One person one vote",
+        "Live results",
+        "Admin control"
+      ],
+      "deliverables": [
+        "Full source code",
+        "Smart contract",
+        "Project report"
+      ],
+      "sourceUrl": "https://www.theprojectsolution.in/project.php?slug=decentralised-voting-system",
+      "listingOrder": 20
+    }
+  ]
+}
