@@ -31,7 +31,7 @@ Node 22+. The site works without the API: the published live-site catalogue (`sr
 | `src/lib/site.ts` | Contact details, services, navigation |
 | `src/app/globals.css` | Design tokens and component classes |
 | `next.config.ts` | API proxy, security headers, redirects from the old PHP URLs |
-| `e2e/site.spec.ts` | Playwright suite (47 tests) |
+| `e2e/site.spec.ts` | Playwright suite (58 tests: journeys, WhatsApp links, images, WebGL gating, axe) |
 | `scripts/qa-*.mjs` | Screenshot, overflow and performance helpers |
 
 ## Documentation
