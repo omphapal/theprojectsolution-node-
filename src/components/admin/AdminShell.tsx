@@ -41,7 +41,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       <div className="grid min-h-dvh place-items-center bg-paper p-4">
         <form onSubmit={login} className="w-full max-w-sm rounded-2xl border hairline bg-ivory p-8">
           <span className="brand-logo-surface mb-6 rounded-xl px-2 py-1.5">
-            <Image src="/brand/project-solution-logo.jpeg" alt="Project Solution" width={374} height={218} className="h-auto w-40" />
+            <Image src="/brand/project-solution-logo.jpeg" alt="Project Solution" width={374} height={218} loading="eager" className="h-auto w-40" />
           </span>
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-soft">Administration</p>
           <h1 className="mt-2 text-3xl">Sign in</h1>
@@ -64,11 +64,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   return (
     <div className="min-h-dvh bg-[#eef0f4] lg:grid lg:grid-cols-[16rem_1fr]">
       <header className="flex items-center justify-between bg-navy p-3 text-white lg:hidden">
-        <div className="flex items-center gap-3"><span className="brand-logo-surface rounded-lg p-1"><Image src="/brand/project-solution-logo.jpeg" alt="Project Solution" width={374} height={218} className="h-auto w-24" /></span><span className="font-semibold">Admin</span></div>
+        <div className="flex items-center gap-3"><span className="brand-logo-surface rounded-lg p-1"><Image src="/brand/project-solution-logo.jpeg" alt="Project Solution" width={374} height={218} loading="eager" className="h-auto w-24" /></span><span className="font-semibold">Admin</span></div>
         <button aria-label={nav ? "Close menu" : "Open menu"} aria-expanded={nav} onClick={() => setNav(!nav)} className="grid h-11 w-11 place-items-center">{nav ? <X /> : <Menu />}</button>
       </header>
       <aside className={`${nav ? "block" : "hidden"} on-dark overflow-y-auto bg-navy p-4 text-white lg:sticky lg:top-0 lg:block lg:h-dvh`}>
-        <span className="brand-logo-surface mb-5 ml-2 hidden rounded-xl px-2 py-1.5 lg:inline-flex"><Image src="/brand/project-solution-logo.jpeg" alt="Project Solution" width={374} height={218} className="h-auto w-40" /></span>
+        <span className="brand-logo-surface mb-5 ml-2 hidden rounded-xl px-2 py-1.5 lg:inline-flex"><Image src="/brand/project-solution-logo.jpeg" alt="Project Solution" width={374} height={218} loading="eager" className="h-auto w-40" /></span>
         <nav aria-label="Admin" className="space-y-1">
           {link("/admin", "Overview", LayoutDashboard)}
           {link("/admin/visitors", "Live visitors", Radio)}

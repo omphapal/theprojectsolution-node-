@@ -114,3 +114,23 @@ Lighthouse was not available and was not run. The previous build was not measure
 - Admin console beyond "builds and returns 200".
 - Browsers other than Chromium; real iOS/Android devices.
 - Screen readers (automated axe checks and keyboard flows only).
+
+## 6. Follow-up: hydration error and dev-mode crawl (2 December 2026)
+
+**Reported:** "Hydration failed… `<Phone>` in `ProjectArt.tsx`" in `next dev`.
+
+**Root cause:** `ProjectArt` created one seeded random generator and passed the *same mutable closure* to its motif child components. React Strict Mode (dev only) renders components twice, so the client's second render consumed different random numbers than the server's single render. The production build doesn't double-render, which is why the e2e suite didn't catch it.
+
+**Fix:** each motif derives its own generator from the slug (`seed(\`${slug}:Phone\`)`), so rendering is pure and identical on every render.
+
+**New check:** `npm run qa:console` (`scripts/qa-console.mjs`) crawls 36 routes at 1440 and 390px against `next dev`. It also drives menus, search, track tabs, filters, compare, the Finder, the checklist and the enquiry form, and records every console error or warning, page error, failed request and 4xx/5xx response.
+
+| Finding | Fix |
+|---|---|
+| Hydration mismatch in `ProjectArt` | Pure per-motif generators |
+| Next.js warning: `scroll-behavior: smooth` without `data-scroll-behavior` | Added `data-scroll-behavior="smooth"` to `<html>` |
+| Next.js warning: admin logo is LCP but lazy-loaded | `loading="eager"` on admin logos |
+
+Result after fixes: **no hydration errors, console errors or warnings** on any route or interaction. Remaining log entries are expected: the browser logs the intentional 404 page, and the admin's `/backend/auth/*` calls fail because the Spring API isn't running.
+
+The e2e route tests now also fail on any console error (which catches production hydration errors #418/#423). Re-run: **47 passed**.

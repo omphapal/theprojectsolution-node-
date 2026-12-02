@@ -13,6 +13,9 @@ test.beforeEach(async ({ page }) => {
 function watchErrors(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  // Console errors include production hydration failures (React #418/#423). Requests to the
+  // offline Spring API (/backend/*) are expected in this environment and ignored.
+  page.on("console", (m) => { if (m.type() === "error" && !/\/backend\/|status of 5\d\d/.test(m.text() + (m.location()?.url ?? ""))) errors.push(`console: ${m.text()}`); });
   return errors;
 }
 

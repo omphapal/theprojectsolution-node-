@@ -37,22 +37,24 @@ export default function ProjectArt({ slug, category, className = "", label }: Pr
         <circle cx={ring.x} cy={ring.y} r={ring.r} fill="none" stroke={c} strokeOpacity=".22" strokeWidth="1.5" strokeDasharray="4 6" />
         <circle cx={ring.x} cy={ring.y} r={ring.r * 0.45} fill={c} opacity=".08" />
         <g transform={`translate(${200 + dx} 130) rotate(${rot}) scale(${scale}) translate(-200 -130)`}>
-          {t.key === "android" && <Phone r={r} c={c} ink={ink} />}
-          {t.key === "ai-ml" && <Neural r={r} c={c} ink={ink} />}
-          {t.key === "iot" && <Circuit r={r} c={c} ink={ink} />}
-          {t.key === "web" && <Browser r={r} c={c} ink={ink} />}
-          {t.key === "python" && <Terminal r={r} c={c} ink={ink} />}
-          {t.key === "blockchain" && <Chain r={r} c={c} ink={ink} />}
-          {t.key === "other" && <Circuit r={r} c={c} ink={ink} />}
+          {t.key === "android" && <Phone k={slug} c={c} ink={ink} />}
+          {t.key === "ai-ml" && <Neural k={slug} c={c} ink={ink} />}
+          {t.key === "iot" && <Circuit k={slug} c={c} ink={ink} />}
+          {t.key === "web" && <Browser k={slug} c={c} ink={ink} />}
+          {t.key === "python" && <Terminal k={slug} c={c} ink={ink} />}
+          {t.key === "blockchain" && <Chain k={slug} c={c} ink={ink} />}
+          {t.key === "other" && <Circuit k={slug} c={c} ink={ink} />}
         </g>
       </svg>
     </div>
   );
 }
 
-type P = { r: () => number; c: string; ink: string };
+/** Each motif derives its own generator from the slug, so rendering stays pure (safe under Strict Mode double renders). */
+type P = { k: string; c: string; ink: string };
 
-function Phone({ r, c, ink }: P) {
+function Phone({ k, c, ink }: P) {
+  const r = seed(`${k}:Phone`);
   const rows = 3 + Math.floor(r() * 2);
   const accent = 40 + Math.floor(r() * 40);
   return (
@@ -77,7 +79,8 @@ function Phone({ r, c, ink }: P) {
   );
 }
 
-function Neural({ r, c, ink }: P) {
+function Neural({ k, c, ink }: P) {
+  const r = seed(`${k}:Neural`);
   const layers = [3 + Math.floor(r() * 2), 5, 4 + Math.floor(r() * 2), 2];
   const xs = [80, 165, 250, 330];
   const pts = layers.map((n, li) => Array.from({ length: n }).map((_, i) => ({ x: xs[li], y: 130 + (i - (n - 1) / 2) * 38 })));
@@ -93,7 +96,8 @@ function Neural({ r, c, ink }: P) {
   );
 }
 
-function Circuit({ r, c, ink }: P) {
+function Circuit({ k, c, ink }: P) {
+  const r = seed(`${k}:Circuit`);
   const pins = 6;
   const traces = Array.from({ length: 6 }).map((_, i) => {
     const y = 60 + i * 28;
@@ -117,7 +121,8 @@ function Circuit({ r, c, ink }: P) {
   );
 }
 
-function Browser({ r, c, ink }: P) {
+function Browser({ k, c, ink }: P) {
+  const r = seed(`${k}:Browser`);
   const cols = 2 + Math.floor(r() * 2);
   return (
     <g>
@@ -142,7 +147,8 @@ function Browser({ r, c, ink }: P) {
   );
 }
 
-function Terminal({ r, c, ink }: P) {
+function Terminal({ k, c, ink }: P) {
+  const r = seed(`${k}:Terminal`);
   const lines = 5;
   return (
     <g>
@@ -160,7 +166,8 @@ function Terminal({ r, c, ink }: P) {
   );
 }
 
-function Chain({ r, c, ink }: P) {
+function Chain({ k, c, ink }: P) {
+  const r = seed(`${k}:Chain`);
   const n = 4;
   return (
     <g>

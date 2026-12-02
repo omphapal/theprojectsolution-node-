@@ -35,7 +35,7 @@ export const viewport: Viewport = { themeColor: "#f6f1e9", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${head.variable} ${body.variable} ${code.variable}`}>
+    <html lang="en-IN" data-scroll-behavior="smooth" className={`${head.variable} ${body.variable} ${code.variable}`}>
       <body>
         <Providers>{children}</Providers>
         <ConsentAndTracking />
