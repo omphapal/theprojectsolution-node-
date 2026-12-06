@@ -31,17 +31,23 @@ Node 22+. The site works without the API: the published live-site catalogue (`sr
 | `src/lib/site.ts` | Contact details, services, navigation |
 | `src/app/globals.css` | Design tokens and component classes |
 | `next.config.ts` | API proxy, security headers, redirects from the old PHP URLs |
-| `e2e/site.spec.ts` | Playwright suite (58 tests: journeys, WhatsApp links, images, WebGL gating, axe) |
-| `scripts/qa-*.mjs` | Screenshot, overflow and performance helpers |
+| `e2e/site.spec.ts` | Playwright suite (95 tests: journeys, catalogue gate, project gate, navigation and hydration, WhatsApp links, images, WebGL gating, axe). Live-stack checks: `scripts/qa-catalogue-gate.mjs`, `qa-project-access.mjs`, `qa-hydration.mjs`, `qa-layout.mjs` |
+| `scripts/qa-*.mjs` | Screenshot, overflow, hero and WebGL fps helpers |
+| `scripts/grade-photos.cjs` | Applies the site colour grade to `public/images/photos` → `public/images/graded` |
+| `src/lib/analytics.ts`, `src/components/layout/ConsentAndTracking.tsx` | Consent-gated first-party analytics (see `docs/ANALYTICS.md`) |
+| `src/components/three/CircuitBoard.tsx` | Hero WebGL scene (desktop, capable GPUs only) |
+| `deploy/`, `Dockerfile` | Production stack for one VPS: Compose (nginx, Next.js, API, MySQL), backups and restore drill, firewall, Cloudflare lists. See `docs/PRODUCTION_DEPLOYMENT.md` |
 
 ## Documentation
 
-`docs/VISUAL_REDESIGN.md` · `docs/WEBSITE_AUDIT.md` · `docs/REDESIGN_PLAN.md` · `docs/DESIGN_SYSTEM.md` · `docs/IMAGE_AND_ASSET_LICENSES.md` · `docs/IMPLEMENTATION_REPORT.md` · `docs/TEST_REPORT.md` · backend: `backend/README.md`, `docs/BACKEND_IMPLEMENTATION_REPORT.md`.
+Start at **`docs/README.md`** (index of current guides: deployment, backups, security operations, admin). Older reports below are history.
+
+`docs/FINAL_REPORT.md` · `docs/DATABASE_OPERATIONS.md` · `docs/IMAGE_INVENTORY.md` · `docs/PROJECT_IMPORT_REPORT.md` · `docs/CONTENT_CONFLICTS.md` · `docs/ANALYTICS.md` · `docs/VISUAL_REDESIGN.md` · `docs/WEBSITE_AUDIT.md` · `docs/REDESIGN_PLAN.md` · `docs/DESIGN_SYSTEM.md` · `docs/IMAGE_AND_ASSET_LICENSES.md` · `docs/IMPLEMENTATION_REPORT.md` · `docs/TEST_REPORT.md` · backend: `backend/README.md`, `docs/BACKEND_IMPLEMENTATION_REPORT.md`.
 
 ## Before launch (needs the business)
 
 1. Import the 20 projects into the database through the admin so they can be edited (same slugs).
 2. Add real screenshots, demo videos and hardware photos per project (admin fields `thumbnailUrl`, `gallery`, `videoUrl`).
 3. Publish FAQ, testimonials, About and legal page copy through the admin.
-4. Run the backend integration tests with Docker/MySQL and review the security items in the backend report.
+4. Set `ANALYTICS_SALT` (random, 32+ chars) and `TRUSTED_PROXIES` in the backend environment; run the backend integration tests with Docker or `IT_DB_URL` (see `backend/README.md`).
 5. Point the old domain at this app; the PHP URLs redirect automatically.

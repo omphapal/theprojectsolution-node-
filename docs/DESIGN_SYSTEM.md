@@ -1,86 +1,203 @@
-# Design system — "Liquid Glass Lab"
+# Design system: "Editorial Lab"
 
-Source of truth: `src/app/globals.css` (tokens in `@theme`, base styles in `@layer base`, component classes in `@layer components`, so Tailwind utilities always win).
+The source of truth is `src/app/globals.css`:
+
+- Tokens live in `@theme`.
+- Base styles live in `@layer base`.
+- Component classes live in `@layer components`, so Tailwind utilities always override them.
+
+This replaces the earlier "Liquid Glass Lab" direction. That direction used multi-hue gradients, aurora light, uppercase display type and rainbow track colours. It read as a generic AI template and fought the logo.
 
 ## Concept
 
-A creative student technology lab after dark. Deep indigo-plum stages lit by drifting aurora light; frosted glass panels floating over real photographs of boards, robots and college labs; expressive uppercase display type with one gradient phrase per section; light lavender sections between dark ones so the page alternates rhythm instead of being one colour.
+The look is a well-made engineering notebook: warm bone paper, aubergine ink, and one violet taken straight from the logo.
+
+- Emphasis comes from **typography**, not colour. A single serif-italic phrase is allowed per heading.
+- Dark "stages" are used sparingly:
+  - the hero
+  - the Finder teaser
+  - the project page header
+  - the contact header
+  - the footer
+- Glass appears only where something floats over imagery or a stage.
 
 ## Colour
 
-Brand anchor from the live site and logo: **plum `#702b70`** and **logo purple `#580070`**. The live palette's cobalt, coral and saffron are pushed brighter, and violet, cyan and pink are added for energy.
+The anchor is the logo, which samples at `#530470`. It is used as **violet `#5b1d86`**, nudged slightly lighter so it holds up at small sizes. A single warm accent, **ember `#e0854a`**, is used for live dots, ticks and serif emphasis on dark backgrounds. It is never used as a background fill.
 
 | Role | Token | Value |
 |---|---|---|
-| Canvas / sunken / card | `paper` / `paper-2` / `card` | `#f5f3fc` / `#ebe7f8` / `#ffffff` |
-| Lines | `line` / `line-strong` | `#e4def3` / `#cdc3e6` |
-| Text | `ink` / `ink-2` / `muted` | `#17112b` / `#3c3557` / `#5b5476` |
-| Brand | `plum` / `plum-deep` | `#702b70` / `#580070` |
-| Violet (primary accent) | `violet` / `violet-ink` / `violet-soft` | `#7b3fe4` / `#6528d4` / `#efe7fe` |
-| Electric blue | `blue` / `blue-ink` | `#3b6cff` / `#2448c8` |
-| Indigo | `indigo` | `#4b3fd6` |
-| Cyan | `cyan` / `cyan-ink` | `#22c7e8` / `#08718f` |
-| Coral / pink | `coral` / `coral-ink` / `pink` | `#ff6a63` / `#b3322f` / `#f2508f` |
-| Saffron | `saffron` / `saffron-soft` | `#f5c04e` / `#fdf2d8` |
-| Stages | `night` / `night-2` / `night-3` | `#0b0820` / `#161036` / `#22184d` |
+| Canvas / sunken / card | `paper` / `paper-2` / `card` | `#f5f2ed` / `#ece7df` / `#fffdfa` |
+| Lines | `line` / `line-strong` | `#e4ddd2` / `#cdc3b6` |
+| Text | `ink` / `ink-2` / `muted` | `#19131f` / `#403846` / `#645b69` |
+| Brand | `violet` / `violet-deep` / `violet-ink` | `#5b1d86` / `#45065e` / `#4f1675` |
+| Brand tints | `violet-soft` / `violet-line` / `violet-light` | `#efe8f3` / `#dbcbe5` / `#c4a6dd` |
+| Accent | `ember` / `ember-ink` / `ember-soft` / `ember-light` | `#e0854a` / `#94461a` / `#f7e7d8` / `#f1b487` |
+| Support | `moss` / `slate` (+ `-soft` / `-wash`) | `#3f6b52` / `#3d5578` |
+| Stages | `night` / `night-2` / `night-3` | `#141017` / `#1d1722` / `#2a2231` |
 | WhatsApp | `wa` / `wa-hover` | `#0e7a41` / `#0b6334` |
 
-**Gradients** (each used for a specific role, never everywhere):
-- `--grad-brand` (plum → violet → blue): primary buttons and brand text.
-- `--grad-sunrise` (coral → pink → violet): the Project Finder panel.
-- `--grad-aqua` (blue → cyan): technology accents.
-- `--grad-text` (multi-hue): one emphasised phrase per section.
+**Legacy aliases.** Older class names still compile and point at the new palette, so no component broke during the change:
 
-**Track colours** (`TRACKS` in `src/lib/catalogue.ts`): Android coral, Python saffron, Web blue, AI/ML violet, IoT cyan, Blockchain indigo. Each has a soft tint, an AA text tone and a gradient used on tiles and card accents.
+| Legacy name | Now maps to |
+|---|---|
+| `plum`, `indigo`, `brand-purple` | `violet` |
+| `coral`, `saffron`, `cyan`, `pink` | `ember` |
+| `blue`, `cobalt` | `slate` |
+| `navy` | `night` |
 
-### Contrast (computed, WCAG relative luminance)
+New code should use the new names.
+
+**No decorative gradients.** The remaining gradient-like effects are deliberate:
+
+- `.stage`: night with one soft violet light and one faint warm light.
+- Feathered masks on the hero canvas.
+- Photo scrims for legibility.
+
+`.aurora` is disabled.
+
+**Track colours** (`TRACKS` in `src/lib/catalogue.ts`) are muted, so they act as small identity dots rather than tile fills:
+
+| Track | Colour |
+|---|---|
+| Android | `#4a7a5c` |
+| Python | `#b07a2e` |
+| Web | `#3f5f86` |
+| AI/ML | `#6b2e93` |
+| IoT | `#2f7272` |
+| Blockchain | `#5f5b91` |
+
+### Contrast
+
+All ratios below are computed with the WCAG relative-luminance formula, not eyeballed.
 
 | Pair | Ratio |
 |---|---:|
-| ink / ink-2 / muted on paper | 16.59 / 10.39 / 6.42 |
-| violet-ink on paper / on violet-soft | 6.81 / 6.24 |
-| white on violet / plum-deep | 5.72 / 12.74 |
-| white on gradient blue end `#2f5bea` | 5.52 |
-| white on WhatsApp `#0e7a41` | 5.41 |
-| blue-ink on cobalt-soft · cyan-ink on white · coral-ink on coral-soft | 6.33 · 5.57 · 5.29 |
-| 70% white / cyan / lilac `#c9b4ff` on night | 9.49 / 9.72 / 10.71 |
+| ink / ink-2 / muted on paper | 16.29 / 10.05 / 5.80 |
+| muted on card | 6.38 |
+| violet on paper | 9.57 |
+| white on violet | 10.69 |
+| violet-ink on violet-soft | 10.27 |
+| ember-ink on paper / on ember-soft | 5.97 / 5.52 |
+| white on WhatsApp green | 5.41 |
+| white on moss | 6.11 |
+| slate on paper | 6.79 |
+| ember-light / violet-light / ember on night | 10.41 / 8.82 / 6.83 |
+| chart series `#7d3fb0` on white | 6.54 |
 
-Two first-draft values failed (`#128c4b` WhatsApp green 4.30; `#3b6cff` gradient end 4.40) and were darkened. axe audits on 9 routes pass with no serious or critical violations.
-
-## Glass
-
-| Class | Use | Recipe |
-|---|---|---|
-| `.glass` | Over dark stages and photos | 16%→5% white gradient, `backdrop-filter: blur(18px) saturate(165%)`, inset top highlight, deep shadow |
-| `.glass-light` | Over the light canvas | 82%→58% white, blur + saturate, violet-tinted shadow |
-| rim (`::before`) | Both | 1px masked gradient border, brighter top-left like caught light |
-| `[data-spotlight]` | Selected panels and cards | A cursor-following radial highlight (`--mx/--my`), driven by one delegated listener (`<Spotlight/>`) |
-| `.ring-grad` | Feature cards | Animated conic-gradient border on hover/focus |
-
-Where glass is used: the floating header pill, hero chip, search, project preview and photo frames, the discovery band, menus, Finder panels, project-page stack panel, footer contact panel, and the mobile contact bar. Where it isn't: content cards, forms and long-form text stay on solid surfaces for readability.
-
-**Fallbacks:** blur drops to 10px under 768px. `@supports not (backdrop-filter)` and `prefers-reduced-transparency` switch to solid surfaces. SVG-displacement "liquid" refraction was evaluated and rejected: it works only in Chromium and is experimental.
+Every text pair passes WCAG AA (4.5:1). Ember `#e0854a` is only used as text on dark stages. On light surfaces it is decorative only (dots, rules).
 
 ## Typography
 
-Bricolage Grotesque (display, `wdth` 85 for the uppercase hero), DM Sans (body, the live site's face), JetBrains Mono (labels). `.t-display` is uppercase at up to 7.4rem; `.t-kicker` is a tracked mono label. The display size cap was tuned after review to stop five-line wraps.
+| Use | Face | Notes |
+|---|---|---|
+| Body, headings | Geist (`--font-body`) | `.t-display` is sentence case at weight 560 with tight tracking. `.t-h1`–`.t-h3` follow a fluid scale. |
+| Emphasis | Instrument Serif italic (`--font-accent`) | `.em`, `.text-grad`, `.text-grad-brand`. One phrase per heading, violet on light and ember-light on dark. |
+| Numerals | Instrument Serif italic | `.t-num`, for facts strips and stats. |
+| Labels | Geist Mono (`--font-code`) | `.t-kicker` (with a leading rule), `.t-meta`, tags. |
+
+All three are self-hosted through `next/font`, so there are no runtime requests to Google.
+
+## Buttons
+
+All buttons are pills:
+
+| Class | Look |
+|---|---|
+| `.btn-primary` | Solid violet. On dark stages it becomes white with ink text. |
+| `.btn-light` | Light surface. |
+| `.btn-ghost` | Outlined. |
+| `.btn-quiet` | Low emphasis. |
+| `.btn-glass` | For use over imagery. |
+| `.btn-wa` | WhatsApp green, the only green action. |
+
+There are no glows or gradient fills.
+
+## Glass
+
+Glass is used only where a surface floats over imagery or a stage:
+
+- the header pill
+- the hero search and catalogue preview card
+- the project page's stack panel
+- the Finder teaser card
+- the consent dialog
+- the mobile contact bar
+
+Content cards, forms and long text use solid `card` surfaces.
+
+| Class | Recipe |
+|---|---|
+| `.glass` | Thin white tint, `backdrop-filter: blur() saturate()`, hairline rim and an inset top highlight. |
+| `.glass-light` | Brighter variant for light canvases. |
+
+**Fallbacks:**
+
+- Blur is reduced on small screens.
+- `@supports not (backdrop-filter)` and `prefers-reduced-transparency` switch glass to solid surfaces.
+
+## Photography
+
+All 17 licensed photos share one grade, applied by `scripts/grade-photos.cjs` (sharp). The output goes to `public/images/graded/`; the masters in `public/images/photos/` are never modified.
+
+The grade:
+
+1. Saturation is set to 0.56, with per-photo trims for strong colour casts.
+2. A gentle contrast curve: `linear(1.1, -10)`.
+3. Shadows are toned with a soft-light aubergine `#3a1450` at 42%.
+4. Highlights are warmed with a screen `#f0d5b4` at 13%.
+
+Re-run the script after adding a photo. Credits and the adaptation notice are on `/credits`.
 
 ## Motion and 3D
 
 | Effect | Tech | Notes |
 |---|---|---|
-| Hero word reveal, entrances | CSS keyframes | Blur-and-rise per word, staggered |
-| Hero pointer parallax | CSS variables updated in `requestAnimationFrame` | No React re-render per move; `pointer: fine` only |
-| Hero / project-page scroll parallax | Motion `useScroll` / `useTransform` | Layers move at different rates |
-| Liquid-glass objects | React Three Fiber + drei (`MeshPhysicalMaterial` transmission + iridescence, Lightformer environment) | Desktop only, after idle, WebGL check, paused offscreen, pointer-reactive; not on mobile, low-core devices, Save-Data or reduced motion |
-| Pinned horizontal gallery | Motion `useScroll` + CSS sticky | Native swipe carousel on touch screens |
-| Sticky storytelling | Motion progress line + `whileInView` (transform only; text never hidden) | — |
-| Magnetic CTAs, 3D card tilt, spotlight | One delegated pointer listener | Off on touch and reduced motion |
-| Aurora light, marquee, gradient text pan | CSS | Transform/background only |
-| Scroll progress bar | CSS `animation-timeline: scroll()` | Progressive enhancement |
+| Hero headline | CSS `.line-mask` / `.word` | Words rise from a mask, staggered 70 ms. |
+| Hero scroll parallax | Motion `useScroll` / `useTransform` | Text drifts and fades; the card moves the other way. |
+| **Circuit board** (`src/components/three/CircuitBoard.tsx`) | React Three Fiber + drei | Procedural PCB. Instanced, non-crossing traces carry ember/lilac signal pulses towards a glass-lidded processor. It tilts towards the pointer and with scroll. See the details below. |
+| Nav indicator | Motion `layoutId` | The pill follows the hovered or active link. |
+| Scroll progress | 2 px violet line in the header | — |
+| Pinned gallery, journey line | Motion + CSS sticky | On touch screens this becomes a native swipe carousel. |
+| Magnetic CTA, spotlight | One delegated pointer listener | Off on touch screens and with reduced motion. |
 
-One framework for JS motion (Motion). GSAP was reconsidered and not reinstalled: Motion already covers parallax and pinning.
+The circuit board only runs when all of these are true:
+
+- the screen is at least 1024 px wide
+- the device has at least 4 cores
+- Save-Data is off
+- reduced motion is not requested
+- WebGL is available
+- the browser is idle
+
+It also protects itself at runtime:
+
+- Rendering pauses when the board is offscreen.
+- `PerformanceMonitor` drops the DPR when frame rate falls, and falls back to the static image on sustained low fps.
+- A start-up probe swaps to the static graded image if fewer than 15 fps are reached in the first 2 s.
+
+Measured results:
+
+| Renderer | Result |
+|---|---|
+| AMD Radeon iGPU (D3D11) | 60 fps |
+| SwiftShader software GL | Falls back to the static image in about 2 s |
+
+## Data visualisation (admin)
+
+The charts live in `src/components/admin/charts.tsx`:
+
+- One series colour, `#7d3fb0`. It is checked against the lightness band and has 6.54:1 contrast on white.
+- Line charts: 2 px lines, a 10% area wash and hairline grids.
+- A crosshair tooltip that also works with the arrow keys.
+- A `<details>` data table under every chart.
+- No dual axes. Metrics are switched with a toggle.
 
 ## Components
 
-`Hero`, `HeroOrbs`, `LabGallery`, `Journey`, `ParallaxPhoto`, `Spotlight`/`Magnetic`, `WhatsAppCTA` + `WhatsAppProvider`, `ProjectCard` (default / feature / split / compact), contact dock (desktop floating button + mobile bar).
+| Area | Components |
+|---|---|
+| Home and layout | `Hero`, `CircuitBoard`, `LabGallery`, `Journey`, `Header` (with `NavPill`), `Footer` (with a large wordmark) |
+| Cards and calls to action | `ProjectCard` (default / feature / split / compact), `WhatsAppCTA`, `ConsentAndTracking` (consent dialog and `CookieSettingsButton`) |
+| Page building blocks | `PageHero`, `ContentPage` |
+| Admin | `StatTile`, `TrendChart`, `BarList` |
