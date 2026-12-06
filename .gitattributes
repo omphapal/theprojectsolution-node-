@@ -1,0 +1,7 @@
+# Files that run inside Linux containers or on the server must keep LF endings even on Windows checkouts
+# (core.autocrlf=true would otherwise turn them into CRLF and break bash, nginx and MySQL init scripts).
+*.sh text eol=lf
+deploy/** text eol=lf
+Dockerfile text eol=lf
+backend/Dockerfile text eol=lf
+backend/mvnw text eol=lf

@@ -1,0 +1,222 @@
+# The Project Solution: production stack for one Linux VPS (Docker Engine + Compose v2).
+#
+#   cd deploy
+#   cp .env.production.example .env.production       # non-secret settings; edit
+#   ./secrets/create-secrets.sh                        # random DB passwords + backup passphrase, mode 600, git-ignored
+#   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+#
+# Traffic:  visitor ─HTTPS─▶ Cloudflare (optional, recommended) ─▶ nginx :443 ─▶ frontend (Next.js) :3000
+#           ─/backend/*─▶ api (Spring Boot) :8080 ─▶ mysql :3306 (internal network only, no published port).
+# Secrets are files under deploy/secrets/ mounted at /run/secrets (never environment variables in this file, never
+# committed). The API reads them through Spring's configtree import, so `docker inspect` does not show them.
+name: theprojectsolution
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--skip-name-resolve"]
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-TheProjectSolution}
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+      # root only from inside the container (socket); never over the network, not even the internal one.
+      MYSQL_ROOT_HOST: localhost
+      DB_NAME: ${DB_NAME:-TheProjectSolution}
+      DB_CLIENT_HOSTS: "172.30.20.%"
+    secrets: [mysql_root_password, db_app_password, db_migrator_password, db_backup_password]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # Runs once, on the first start with an empty data volume: creates tps_app, tps_migrator and tps_backup.
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    networks: [db]
+    healthcheck:
+      # Uses the in-container socket and root's password file; nothing secret on the command line.
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$(cat /run/secrets/mysql_root_password)\" mysqladmin ping -uroot --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    deploy:
+      resources: { limits: { cpus: "1.0", memory: 1g } }
+    logging: *logging
+
+  api:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      mysql: { condition: service_healthy }
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # DB_PASSWORD, FLYWAY_PASSWORD, ADMIN_PASSWORD, GOOGLE_CLIENT_SECRET, ANALYTICS_SALT, GITHUB_TOKEN come from
+      # /run/secrets/<NAME> files (configtree). Missing optional files are simply unset.
+      SPRING_CONFIG_IMPORT: optional:configtree:/run/secrets/
+      SERVER_PORT: 8080
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-TheProjectSolution}
+      DB_USERNAME: tps_app
+      FLYWAY_USERNAME: tps_migrator
+      FRONTEND_URL: ${SITE_URL:?Set SITE_URL in .env.production}
+      SESSION_COOKIE_SECURE: "true"
+      STORAGE_LOCATION: /var/lib/project-solution/storage
+      ANALYTICS_RETENTION_DAYS: ${ANALYTICS_RETENTION_DAYS:-395}
+      # Exactly nginx and the Next.js server (fixed addresses below) may say who the client is (X-Forwarded-For).
+      TRUSTED_PROXIES: 172.30.10.10,172.30.10.20
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_OVERRIDES: ${RATE_LIMIT_OVERRIDES:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_DISPLAY_NAME: ${ADMIN_DISPLAY_NAME:-Project Solution Administrator}
+      ADMIN_OWNER_EMAIL: ${ADMIN_OWNER_EMAIL:-}
+      ADMIN_DEVELOPER_EMAIL: ${ADMIN_DEVELOPER_EMAIL:-}
+      ADMIN_DEVELOPER_ENABLED: ${ADMIN_DEVELOPER_ENABLED:-false}
+      ADMIN_PASSWORD_LOGIN: ${ADMIN_PASSWORD_LOGIN:-true}
+      ADMIN_SESSION_MAX_AGE: ${ADMIN_SESSION_MAX_AGE:-12h}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      UPLOAD_MAX_FILES: ${UPLOAD_MAX_FILES:-8}
+      UPLOAD_MAX_FILE_MB: ${UPLOAD_MAX_FILE_MB:-10}
+      UPLOAD_MAX_REQUEST_MB: 90
+      BACKUP_STATUS_FILE: /var/backups/tps/status.json
+      BACKUP_MAX_AGE_HOURS: ${BACKUP_MAX_AGE_HOURS:-26}
+    secrets:
+      - source: db_app_password
+        target: DB_PASSWORD
+      - source: db_migrator_password
+        target: FLYWAY_PASSWORD
+      - source: analytics_salt
+        target: ANALYTICS_SALT
+      - source: admin_password
+        target: ADMIN_PASSWORD
+      - source: google_client_secret
+        target: GOOGLE_CLIENT_SECRET
+      - source: turnstile_secret_key
+        target: TURNSTILE_SECRET_KEY
+    volumes:
+      - uploads:/var/lib/project-solution/storage
+      - ${BACKUP_HOST_DIR:-/var/backups/tps}:/var/backups/tps:ro
+    networks: [web, db]
+    healthcheck:
+      # bash (not sh) for /dev/tcp: the JRE image has no curl or wget.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    deploy:
+      resources: { limits: { cpus: "1.0", memory: 1g } }
+    logging: *logging
+
+  frontend:
+    build:
+      context: ..
+      args:
+        API_BASE_URL: http://api:8080/api
+        NEXT_PUBLIC_SITE_URL: ${SITE_URL:?Set SITE_URL in .env.production}
+        NEXT_PUBLIC_WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+        NEXT_PUBLIC_UPLOAD_MAX_FILES: ${UPLOAD_MAX_FILES:-8}
+        NEXT_PUBLIC_UPLOAD_MAX_FILE_MB: ${UPLOAD_MAX_FILE_MB:-10}
+        # Public by design (it is in every page). Empty = Turnstile off; set with secrets/turnstile_secret_key.
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      API_BASE_URL: http://api:8080/api
+    networks:
+      web: { ipv4_address: 172.30.10.20 }
+    deploy:
+      resources: { limits: { cpus: "1.0", memory: 768m } }
+    logging: *logging
+
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on:
+      frontend: { condition: service_healthy }
+    environment:
+      SERVER_NAME: ${SERVER_NAME:?Set SERVER_NAME in .env.production}
+      CANONICAL_HOST: ${CANONICAL_HOST:?Set CANONICAL_HOST in .env.production}
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx/site.d
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      # TLS certificate: fullchain.pem + privkey.pem (Cloudflare Origin CA or Let's Encrypt; see docs/DEPLOYMENT.md).
+      - ${TLS_CERT_DIR:-./certs}:/etc/nginx/certs:ro
+      - acme_webroot:/var/www/acme:ro
+    tmpfs:
+      - /etc/nginx/site.d   # where the template is rendered at start-up
+    networks:
+      web: { ipv4_address: 172.30.10.10 }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/nginx-health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources: { limits: { cpus: "0.5", memory: 256m } }
+    logging: *logging
+
+  # One-shot jobs (not started by `up`). Run by the systemd timer in deploy/systemd, or by hand:
+  #   docker compose --env-file .env.production -f docker-compose.prod.yml run --rm backup
+  backup:
+    image: mysql:8.4
+    profiles: [ops]
+    entrypoint: ["bash", "/opt/tps/backup-entrypoint.sh"]
+    environment:
+      DB_NAME: ${DB_NAME:-TheProjectSolution}
+      BACKUP_DIR: /var/backups/tps
+      BACKUP_STATUS_FILE: /var/backups/tps/status.json
+      STORAGE_DIR: /var/lib/project-solution/storage
+      BACKUP_PASSPHRASE_FILE: /run/secrets/backup_passphrase
+      RETAIN_DAILY: ${RETAIN_DAILY:-7}
+      RETAIN_WEEKLY: ${RETAIN_WEEKLY:-4}
+      RETAIN_MONTHLY: ${RETAIN_MONTHLY:-12}
+      BACKUP_OFFSITE_CMD: ${BACKUP_OFFSITE_CMD:-}
+    secrets: [db_backup_password, backup_passphrase]
+    volumes:
+      - ./backup:/opt/tps:ro
+      - uploads:/var/lib/project-solution/storage:ro
+      - ${BACKUP_HOST_DIR:-/var/backups/tps}:/var/backups/tps
+    networks: [db]
+    logging: *logging
+
+  # Let's Encrypt (only when NOT using a Cloudflare Origin CA certificate). See docs/DEPLOYMENT.md, "TLS".
+  certbot:
+    image: certbot/certbot:latest
+    profiles: [letsencrypt]
+    volumes:
+      - acme_webroot:/var/www/acme
+      - ${LETSENCRYPT_DIR:-/etc/letsencrypt}:/etc/letsencrypt
+
+networks:
+  # nginx, Next.js and the API. Fixed range so the API can trust exactly these peers' X-Forwarded-For.
+  web:
+    ipam: { config: [{ subnet: 172.30.10.0/24 }] }
+  # API, MySQL and backups only. internal: no route to the internet and no published ports.
+  db:
+    internal: true
+    ipam: { config: [{ subnet: 172.30.20.0/24 }] }
+
+volumes:
+  mysql_data:
+  uploads:
+  acme_webroot:
+
+secrets:
+  mysql_root_password: { file: ./secrets/mysql_root_password }
+  db_app_password: { file: ./secrets/db_app_password }
+  db_migrator_password: { file: ./secrets/db_migrator_password }
+  db_backup_password: { file: ./secrets/db_backup_password }
+  backup_passphrase: { file: ./secrets/backup_passphrase }
+  analytics_salt: { file: ./secrets/analytics_salt }
+  admin_password: { file: ./secrets/admin_password }
+  google_client_secret: { file: ./secrets/google_client_secret }
+  turnstile_secret_key: { file: ./secrets/turnstile_secret_key }

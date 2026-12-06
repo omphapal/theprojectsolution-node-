@@ -1,0 +1,20 @@
+# Keep the build context small and free of secrets.
+.git
+.github
+node_modules
+.next
+.env
+.env.*
+!.env.example
+backend
+deploy
+docs
+e2e
+artifacts
+assets-archive
+test-results
+playwright-report
+*.log
+*.tsbuildinfo
+.vscode
+.claude

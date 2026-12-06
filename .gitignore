@@ -11,3 +11,7 @@ playwright-report/
 .vscode/
 backend/.idea/
 artifacts/qa/
+
+# Production settings and certificates on the server (secrets live in deploy/secrets/, git-ignored there)
+deploy/.env.production
+deploy/certs/
