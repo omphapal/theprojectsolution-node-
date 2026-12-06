@@ -1,7 +1,7 @@
 // Usage: node shots.mjs <outDir> <path1,path2,...> [widths]
 import { chromium } from "@playwright/test";
 const [, , out, pathsArg, widthsArg = "1440,390"] = process.argv;
-const base = "http://127.0.0.1:3101";
+const base = "http://localhost:3101";
 const browser = await chromium.launch();
 for (const w of widthsArg.split(",").map(Number)) {
   const ctx = await browser.newContext({ viewport: { width: w, height: w < 600 ? 844 : 900 }, deviceScaleFactor: 1 });

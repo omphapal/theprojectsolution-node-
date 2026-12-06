@@ -8,7 +8,7 @@ const ROUTES = [
   "/", "/projects", "/projects?track=iot&build=hardware", "/projects/women-safety-app-live-location",
   "/projects/smart-irrigation-system-esp32", "/projects/heart-disease-prediction-ml", "/projects/decentralised-voting-system",
   "/projects/python-voice-assistant-desktop", "/projects/ecommerce-website-mern",
-  "/finder", "/compare", "/shortlist", "/project-topics", "/project-topics?category=IoT&page=2",
+  "/finder", "/compare", "/shortlist", "/projects?kind=topic", "/project-topics?category=IoT&page=2",
   "/technologies", "/technologies/esp32", "/technologies/android", "/technologies/blockchain",
   "/learn", "/learn/viva-preparation", "/learn/choose-a-final-year-project", "/checklist",
   "/services", "/services/final-year-projects", "/about", "/contact", "/contact?project=online-examination-system",
@@ -46,9 +46,9 @@ for (const width of [1440, 390]) for (const p of ROUTES) await visit(width, p);
 
 // Interactions
 await visit(1440, "/", async (page) => {
-  await page.getByRole("button", { name: "Explore", exact: true }).click(); await page.waitForTimeout(300);
+  await page.locator('nav[aria-label="Primary"]').getByRole("button", { name: "Explore Projects" }).click(); await page.waitForTimeout(300);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Learn", exact: true }).click(); await page.waitForTimeout(300);
+  await page.locator('nav[aria-label="Primary"]').getByRole("button", { name: "Services" }).click(); await page.waitForTimeout(300);
   await page.keyboard.press("Escape");
   await page.keyboard.press("/"); await page.getByRole("combobox", { name: "Search" }).fill("esp"); await page.waitForTimeout(300);
   await page.keyboard.press("Escape");
@@ -62,7 +62,7 @@ await visit(390, "/", async (page) => {
 await visit(1440, "/projects", async (page) => {
   const q = page.getByLabel("Search projects", { exact: true });
   await q.fill("an"); await page.waitForTimeout(300); await q.fill("");
-  await page.getByRole("button", { name: "AI / ML" }).first().click();
+  await page.getByRole("complementary", { name: "Filters" }).getByRole("button", { name: /AI & Machine Learning/ }).click();
   await page.getByRole("button", { name: /Add .* to comparison/ }).nth(0).click();
   await page.getByRole("button", { name: /Add .* to comparison/ }).nth(0).click();
   await page.getByRole("button", { name: /^Save / }).first().click();
@@ -71,15 +71,18 @@ await visit(1440, "/projects", async (page) => {
 });
 await visit(390, "/projects", async (page) => {
   await page.getByRole("button", { name: /Filters/ }).click(); await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "Hardware + software" }).click();
+  await page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Hardware + software" }).click();
   await page.getByRole("button", { name: /^Show \d+ project/ }).click();
 });
 await visit(1440, "/finder", async (page) => {
-  for (const label of ["Diploma final year", "Computer / IT", "Mobile apps", "Java", "Just starting", "Software only"]) {
-    await page.getByText(label, { exact: true }).click();
-    await page.getByRole("button", { name: /^(Next|See my matches)$/ }).click(); await page.waitForTimeout(250);
-  }
-  await page.waitForTimeout(500);
+  // Customize My Project: the 7-step wizard.
+  const next = () => page.getByRole("button", { name: /^(Next|See recommendations|Continue)/ }).click();
+  await page.locator("label", { hasText: "IoT & Embedded Systems" }).click(); await next();
+  await page.getByText("Modify an existing project", { exact: true }).click(); await next();
+  await page.getByLabel("Course or degree").selectOption("BE / BTech"); await next();
+  await page.getByText("Arduino", { exact: true }).click(); await next();
+  await page.getByLabel(/What should the project do/).fill("soil moisture monitoring with SMS alerts"); await next();
+  await page.waitForTimeout(1500);
 });
 await visit(1440, "/checklist", async (page) => { await page.getByRole("checkbox").first().check(); await page.reload({ waitUntil: "networkidle" }); });
 await visit(1440, "/contact", async (page) => {

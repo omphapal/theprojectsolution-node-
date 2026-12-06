@@ -3,7 +3,7 @@ import { chromium } from "@playwright/test";
 const [, , path = "/", w = "390", baseArg] = process.argv;
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: Number(w), height: 844 } });
-await page.goto(`${baseArg ?? "http://127.0.0.1:3101"}${path}`, { waitUntil: "networkidle" });
+await page.goto(`${baseArg ?? "http://localhost:3101"}${path}`, { waitUntil: "networkidle" });
 const hits = await page.evaluate(() => {
   const vw = document.documentElement.clientWidth;
   const out = [];
