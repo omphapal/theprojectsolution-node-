@@ -3,6 +3,8 @@ server:
   servlet:
     context-path: /api
     session:
+      # Idle time before an admin must sign in again.
+      timeout: ${SESSION_TIMEOUT:30m}
       cookie:
         path: /
         http-only: true
@@ -11,8 +13,12 @@ server:
 spring:
   application:
     name: project-solution-api
+  # Local runs (IntelliJ, ./mvnw) read secrets such as DB_USERNAME / DB_PASSWORD from the git-ignored backend/.env,
+  # the same file Docker Compose uses. Real environment variables take precedence; the file is optional.
+  config:
+    import: "optional:file:.env[.properties],optional:file:backend/.env[.properties]"
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:project_solution}?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:TheProjectSolution}?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
     username: ${DB_USERNAME:project_solution}
     password: ${DB_PASSWORD:}
     hikari:
@@ -30,10 +36,15 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # Migrations may use a separate account with DDL rights (tps_migrator) so the running app (tps_app) needs
+    # only SELECT/INSERT/UPDATE/DELETE. Defaults to the application datasource credentials.
+    user: ${FLYWAY_USERNAME:${spring.datasource.username}}
+    password: ${FLYWAY_PASSWORD:${spring.datasource.password}}
   servlet:
     multipart:
-      max-file-size: 10MB
-      max-request-size: 52MB
+      max-file-size: ${UPLOAD_MAX_FILE_MB:10}MB
+      # Keep equal to next.config.ts proxyClientMaxBodySize and the nginx upload location (deploy/nginx). 8 files x 10 MB + form fields.
+      max-request-size: ${UPLOAD_MAX_REQUEST_MB:90}MB
 management:
   endpoints:
     web:
@@ -55,6 +66,65 @@ app:
     username: ${ADMIN_USERNAME:}
     password: ${ADMIN_PASSWORD:}
     display-name: ${ADMIN_DISPLAY_NAME:Project Solution Administrator}
+    # Google sign-in allowlist. The owner (full control, cannot be removed from the panel) comes only from here.
+    owner-email: ${ADMIN_OWNER_EMAIL:}
+    # Optional developer account, created once; stays disabled until ADMIN_DEVELOPER_ENABLED=true or the owner enables it.
+    developer-email: ${ADMIN_DEVELOPER_EMAIL:}
+    developer-enabled: ${ADMIN_DEVELOPER_ENABLED:false}
+    # Username/password sign-in for existing password accounts. Set false to allow Google sign-in only.
+    password-login: ${ADMIN_PASSWORD_LOGIN:true}
+    # Absolute admin session lifetime: sign in again after this long even if active (idle timeout is separate).
+    session-max-age: ${ADMIN_SESSION_MAX_AGE:12h}
+  google:
+    # OAuth 2.0 Web client from Google Cloud Console. The secret stays on the server; the browser never receives it.
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    # Must be listed exactly under "Authorized redirect URIs" for the client in Google Cloud Console.
+    # Blank = FRONTEND_URL + /backend/auth/google/callback.
+    redirect-uri: ${GOOGLE_REDIRECT_URI:}
+  analytics:
+    # Secret used to HMAC browser-generated visitor/session IDs. Set a long random value in production.
+    salt: ${ANALYTICS_SALT:}
+    retention-days: ${ANALYTICS_RETENTION_DAYS:395}
+    timezone-offset: ${ANALYTICS_TZ_OFFSET:+05:30}
+  catalogue:
+    # none | dry-run | apply  (run once with --app.catalogue.import=apply; see docs/DATABASE_OPERATIONS.md)
+    import: ${CATALOGUE_IMPORT:none}
+    report-path: ${CATALOGUE_REPORT_PATH:PROJECT_IMPORT_REPORT.md}
+  leads:
+    # Leads with no activity for this many days are deleted with their enquiries. 0 disables.
+    retention-days: ${LEAD_RETENTION_DAYS:730}
+  notify:
+    # Optional HTTPS webhook (Slack/Teams/n8n...) told about each new enquiry. Payload has no personal data.
+    webhook-url: ${ENQUIRY_WEBHOOK_URL:}
+  github:
+    # Public repository inspection for Customize My Project. Requests go only to this API base.
+    api-base: ${GITHUB_API_BASE:https://api.github.com}
+    # Optional fine-grained token with no permissions (public data only): raises GitHub's limit from 60 to 5000 requests/hour.
+    token: ${GITHUB_TOKEN:}
+    timeout-ms: ${GITHUB_TIMEOUT_MS:6000}
+  uploads:
+    # Customize My Project attachments (JPG, PNG, WebP, PDF), stored privately under storage-location.
+    max-files: ${UPLOAD_MAX_FILES:8}
+    max-file-mb: ${UPLOAD_MAX_FILE_MB:10}
+  media:
+    # Public website pictures uploaded in the admin Images library (stored under storage-location/media).
+    max-file-mb: ${MEDIA_MAX_FILE_MB:8}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    # Peers whose X-Forwarded-For is honoured (the Next.js server / reverse proxy).
+    trusted-proxies: ${TRUSTED_PROXIES:127.0.0.1,::1,0:0:0:0:0:0:0:1}
+    # Per-rule changes without a rebuild, e.g. "login=5/300,enquiry=4/3600" (requests/seconds). Unknown rule names stop startup.
+    overrides: ${RATE_LIMIT_OVERRIDES:}
+  turnstile:
+    # Cloudflare Turnstile secret (free). Empty = off. Set together with NEXT_PUBLIC_TURNSTILE_SITE_KEY for the frontend build.
+    secret-key: ${TURNSTILE_SECRET_KEY:}
+  ops:
+    # JSON status file written by deploy/backup/tps-backup.sh; empty = the dashboard says backups are not monitored.
+    backup-status-file: ${BACKUP_STATUS_FILE:}
+    backup-max-age-hours: ${BACKUP_MAX_AGE_HOURS:26}
+    alert-refused-per-hour: ${ALERT_REFUSED_PER_HOUR:100}
+    alert-denied-sign-ins-per-hour: ${ALERT_DENIED_SIGN_INS_PER_HOUR:10}
 logging:
   level:
     root: INFO

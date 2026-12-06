@@ -19,7 +19,8 @@ public class ProjectService {
     private final ProjectRepository projects;
     private final JsonMapper json;
     private final AuditService audit;
-    public ProjectService(ProjectRepository projects, JsonMapper json, AuditService audit) { this.projects = projects; this.json = json; this.audit = audit; }
+    private final com.projectsolution.catalogue.CatalogueStore catalogue;
+    public ProjectService(ProjectRepository projects, JsonMapper json, AuditService audit, com.projectsolution.catalogue.CatalogueStore catalogue) { this.projects = projects; this.json = json; this.audit = audit; this.catalogue = catalogue; }
 
     @Transactional(readOnly = true)
     public Page<Map<String, Object>> find(boolean publicOnly, String q, String category, String branch, String degree,
@@ -33,24 +34,38 @@ public class ProjectService {
         Page<Project> result = projects.search(publicOnly, publicOnly ? null : status, blank(category) ? null : category,
             blank(branch) ? null : branch, blank(degree) ? null : degree, blank(type) ? null : type, boundedQ, boundedTechnology, featured,
             PageRequest.of(safePage, safeSize, order));
-        return result.map(this::toMap);
+        java.util.function.Function<Project, Map<String, Object>> view = publicOnly ? p -> teaser(toMap(p)) : this::toMap;
+        return result.map(view);
+    }
+
+    /**
+     * Fields any visitor may see. Everything else in details_json (features, deliverables, modules, ...) is the
+     * gated full detail, served only by GET /catalogue/projects/{slug}/details after a project-interest submission.
+     */
+    static final Set<String> PUBLIC_FIELDS = Set.of("id", "slug", "title", "abstract", "category", "branch", "degree", "projectType",
+        "thumbnailUrl", "featured", "status", "published", "displayOrder", "seoTitle", "metaDescription", "publishedAt", "updatedAt",
+        "technologies", "themes");
+    static Map<String, Object> teaser(Map<String, Object> full) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        full.forEach((k, v) -> { if (PUBLIC_FIELDS.contains(k)) out.put(k, v); });
+        return out;
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> bySlug(String slug) {
-        return projects.findBySlugAndPublishedTrueAndStatus(slug, "PUBLISHED").map(this::toMap)
+        return projects.findBySlugAndPublishedTrueAndStatus(slug, "PUBLISHED").map(p -> teaser(toMap(p)))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found"));
     }
     @Transactional(readOnly = true)
     public Map<String, Object> byId(long id) { return toMap(get(id)); }
     @Transactional
-    public Map<String, Object> create(Map<String, Object> body) { Project p = new Project(); apply(p, body); Project saved = projects.save(p); audit.record("CREATE", "PROJECT", saved.getId()); return toMap(saved); }
+    public Map<String, Object> create(Map<String, Object> body) { Project p = new Project(); apply(p, body); Project saved = projects.save(p); audit.record("CREATE", "PROJECT", saved.getId()); catalogue.invalidate(); return toMap(saved); }
     @Transactional
-    public Map<String, Object> update(long id, Map<String, Object> body) { Project p = get(id); apply(p, body); audit.record("UPDATE", "PROJECT", id); return toMap(p); }
+    public Map<String, Object> update(long id, Map<String, Object> body) { Project p = get(id); apply(p, body); audit.record("UPDATE", "PROJECT", id); catalogue.invalidate(); return toMap(p); }
     @Transactional
-    public Map<String, Object> publish(long id, boolean published) { Project p = get(id); p.publish(published); audit.record(published ? "PUBLISH" : "UNPUBLISH", "PROJECT", id); return toMap(p); }
+    public Map<String, Object> publish(long id, boolean published) { Project p = get(id); p.publish(published); audit.record(published ? "PUBLISH" : "UNPUBLISH", "PROJECT", id); catalogue.invalidate(); return toMap(p); }
     @Transactional
-    public Map<String, Object> status(long id, String status) { Project p = get(id); p.status(status); audit.record(status, "PROJECT", id); return toMap(p); }
+    public Map<String, Object> status(long id, String status) { Project p = get(id); p.status(status); audit.record(status, "PROJECT", id); catalogue.invalidate(); return toMap(p); }
 
     private Project get(long id) { return projects.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found")); }
     private void apply(Project p, Map<String, Object> body) {

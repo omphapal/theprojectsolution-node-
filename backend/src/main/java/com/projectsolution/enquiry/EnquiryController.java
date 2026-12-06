@@ -20,7 +20,8 @@ import com.projectsolution.audit.AuditService;
 public class EnquiryController {
     private final EnquiryRepository enquiries;
     private final AuditService audit;
-    public EnquiryController(EnquiryRepository enquiries, AuditService audit) { this.enquiries = enquiries; this.audit = audit; }
+    private final com.projectsolution.admin.AdminNotifications dashboard;
+    public EnquiryController(EnquiryRepository enquiries, AuditService audit, com.projectsolution.admin.AdminNotifications dashboard) { this.enquiries = enquiries; this.audit = audit; this.dashboard = dashboard; }
 
     @PostMapping("/enquiries") @ResponseStatus(HttpStatus.CREATED)
     @Transactional
@@ -30,6 +31,7 @@ public class EnquiryController {
         String ref = "TPS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         Enquiry saved = enquiries.save(new Enquiry(ref, body.name().trim(), body.email().trim().toLowerCase(), body.mobile().trim(), body.branch(), body.domain(), body.projectType(), body.projectSlug(), message, true));
         audit.record("SUBMIT", "ENQUIRY", saved.getReferenceId());
+        dashboard.add("ENQUIRY", "New contact enquiry " + saved.getReferenceId(), body.domain() == null || body.domain().isBlank() ? "From the contact form" : "About " + body.domain(), "/admin/enquiries");
         return Map.of("referenceId", saved.getReferenceId());
     }
 
@@ -41,6 +43,7 @@ public class EnquiryController {
     }
 
     @PatchMapping("/admin/enquiries/{id}/status")
+    @Transactional // without it the entity is detached (open-in-view is off) and the new status is never written
     public Map<String, Object> status(@PathVariable long id, @RequestBody Map<String, String> body) {
         Enquiry enquiry = enquiries.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Enquiry not found"));
         try { enquiry.status(body.get("status")); } catch (IllegalArgumentException ex) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage()); }

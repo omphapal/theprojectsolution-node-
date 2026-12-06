@@ -1,5 +1,7 @@
 package com.projectsolution.project;
 
+import com.projectsolution.lead.LeadService;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -9,7 +11,13 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 public class ProjectController {
     private final ProjectService projects;
-    public ProjectController(ProjectService projects) { this.projects = projects; }
+    private final LeadService leads;
+    public ProjectController(ProjectService projects, LeadService leads) { this.projects = projects; this.leads = leads; }
+
+    /** Legacy lists name projects, so like /catalogue/projects they need an unlocked catalogue (a lead session). */
+    private void requireAccess(HttpServletRequest request) {
+        if (!leads.hasAccess(request)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "CATALOGUE_LOCKED");
+    }
 
     @GetMapping("/projects")
     public Map<String, Object> publicList(@RequestParam(required = false) String q,
@@ -17,13 +25,14 @@ public class ProjectController {
         @RequestParam(required = false) String degree, @RequestParam(required = false) String type,
         @RequestParam(required = false) String technology, @RequestParam(required = false) Boolean featured,
         @RequestParam(required = false) String sort, @RequestParam(defaultValue = "1") int page,
-        @RequestParam(defaultValue = "20") int pageSize) { return page(projects.find(true, q, category, branch, degree, type, technology, Boolean.TRUE.equals(featured), null, sort, page, pageSize)); }
+        @RequestParam(defaultValue = "20") int pageSize, HttpServletRequest request) { requireAccess(request); return page(projects.find(true, q, category, branch, degree, type, technology, Boolean.TRUE.equals(featured), null, sort, page, pageSize)); }
 
     @GetMapping("/projects/{slug}") public Map<String, Object> publicDetail(@PathVariable String slug) { return projects.bySlug(slug); }
 
     @GetMapping("/projects/{slug}/related")
     public Map<String, Object> related(@PathVariable String slug, @RequestParam(defaultValue = "1") int page,
-                                        @RequestParam(defaultValue = "6") int pageSize) {
+                                        @RequestParam(defaultValue = "6") int pageSize, HttpServletRequest request) {
+        requireAccess(request);
         Map<String, Object> current = projects.bySlug(slug);
         String category = String.valueOf(current.getOrDefault("category", ""));
         return page(projects.find(true, null, category.isBlank() ? null : category, null, null, null, null, false, null, "featured", page, Math.min(pageSize, 12)));

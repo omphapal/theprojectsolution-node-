@@ -1,62 +1,48 @@
 package com.projectsolution.integration;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import java.net.URI;
-import java.net.http.HttpClient;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
-@SpringBootTest
-@Testcontainers(disabledWithoutDocker = true)
-class MysqlMigrationTest {
-    @Container static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.4").withDatabaseName("project_solution").withUsername("tps_test").withPassword("test-db-password");
-    @DynamicPropertySource static void database(DynamicPropertyRegistry properties) {
-        properties.add("spring.datasource.url", MYSQL::getJdbcUrl);
-        properties.add("spring.datasource.username", MYSQL::getUsername);
-        properties.add("spring.datasource.password", MYSQL::getPassword);
-        properties.add("app.admin.username", () -> "integration-admin");
-        properties.add("app.admin.password", () -> "integration-only-password-123");
-    }
+class MysqlMigrationTest extends MysqlTestSupport {
     @Autowired JdbcTemplate jdbc;
-    @LocalServerPort int port;
-    private final HttpClient client = HttpClient.newHttpClient();
-    @Test void flywayCreatesCoreTablesAndBootstrapAdmin() {
-        assertTrue(jdbc.queryForObject("select count(*) from information_schema.tables where table_schema = database() and table_name = 'projects'", Integer.class) > 0);
-        assertTrue(jdbc.queryForObject("select count(*) from admin_users where username = 'integration-admin'", Integer.class) == 1);
+
+    @Test void flywayCreatesCoreAndAnalyticsTablesAndBootstrapAdmin() {
+        for (String table : new String[] { "projects", "enquiries", "analytics_events", "visitors", "visitor_sessions", "page_views", "visitor_events", "lead_sessions", "project_interests", "project_views" })
+            assertEquals(1, jdbc.queryForObject("select count(*) from information_schema.tables where table_schema = database() and table_name = ?", Integer.class, table), table);
+        assertEquals(1, jdbc.queryForObject("select count(*) from admin_users where username = ?", Integer.class, ADMIN));
+        assertEquals(5, jdbc.queryForObject("select count(*) from information_schema.referential_constraints where constraint_schema = database() and table_name in ('visitor_sessions','page_views','visitor_events')", Integer.class));
     }
+
+    @Test void sessionTimeZoneIsUtcSoDatabaseDefaultsMatchJavaInstants() {
+        assertEquals("+00:00", jdbc.queryForObject("select @@session.time_zone", String.class));
+    }
+
     @Test void csrfLoginProtectsAdminEndpointsAndLogoutEndsSession() throws Exception {
-        String root = "http://127.0.0.1:" + port + "/api";
-        var csrf = client.send(HttpRequest.newBuilder(URI.create(root + "/auth/csrf")).GET().build(), HttpResponse.BodyHandlers.ofString());
+        var csrf = send(req("/auth/csrf").GET());
         assertEquals(200, csrf.statusCode());
         var tokenMatch = Pattern.compile("\"token\":\"([^\"]+)\"").matcher(csrf.body());
         assertTrue(tokenMatch.find());
-        String token = tokenMatch.group(1);
-        String csrfCookie = cookie(csrf, "XSRF-TOKEN");
-        var forbidden = client.send(HttpRequest.newBuilder(URI.create(root + "/admin/overview")).GET().build(), HttpResponse.BodyHandlers.ofString());
-        assertEquals(401, forbidden.statusCode());
-        var login = client.send(HttpRequest.newBuilder(URI.create(root + "/auth/login")).header("Content-Type", "application/json").header("Cookie", csrfCookie).header("X-XSRF-TOKEN", token).POST(HttpRequest.BodyPublishers.ofString("{\"username\":\"integration-admin\",\"password\":\"integration-only-password-123\"}")).build(), HttpResponse.BodyHandlers.ofString());
+        String token = tokenMatch.group(1), csrfCookie = cookie(csrf, "XSRF-TOKEN");
+        assertEquals(401, send(req("/admin/overview").GET()).statusCode());
+        var login = send(req("/auth/login").header("Content-Type", "application/json").header("Cookie", csrfCookie).header("X-XSRF-TOKEN", token)
+            .POST(HttpRequest.BodyPublishers.ofString("{\"username\":\"" + ADMIN + "\",\"password\":\"" + ADMIN_PASSWORD + "\"}")));
         assertEquals(200, login.statusCode());
         String sessionCookie = cookie(login, "JSESSIONID");
-        var allowed = client.send(HttpRequest.newBuilder(URI.create(root + "/admin/overview")).header("Cookie", sessionCookie).GET().build(), HttpResponse.BodyHandlers.ofString());
-        assertEquals(200, allowed.statusCode());
-        var logout = client.send(HttpRequest.newBuilder(URI.create(root + "/auth/logout")).header("Cookie", csrfCookie + "; " + sessionCookie).header("X-XSRF-TOKEN", token).POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, send(req("/admin/overview").header("Cookie", sessionCookie).GET()).statusCode());
+        var logout = send(req("/auth/logout").header("Cookie", csrfCookie + "; " + sessionCookie).header("X-XSRF-TOKEN", token).POST(HttpRequest.BodyPublishers.noBody()));
         assertEquals(200, logout.statusCode());
-        var ended = client.send(HttpRequest.newBuilder(URI.create(root + "/auth/me")).header("Cookie", sessionCookie).GET().build(), HttpResponse.BodyHandlers.ofString());
-        assertEquals(401, ended.statusCode());
+        assertEquals(401, send(req("/auth/me").header("Cookie", sessionCookie).GET()).statusCode());
     }
-    private static String cookie(HttpResponse<?> response, String name) {
-        return response.headers().allValues("Set-Cookie").stream().filter(value -> value.startsWith(name + "=")).map(value -> value.substring(0, value.indexOf(';') < 0 ? value.length() : value.indexOf(';'))).findFirst().orElse("");
+
+    @Test void stateChangingPublicFormsStillRequireCsrf() throws Exception {
+        var res = send(req("/enquiries").header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"A\",\"email\":\"a@example.com\",\"mobile\":\"9876543210\",\"description\":\"I need a final year project\",\"consentGiven\":true}")));
+        assertEquals(403, res.statusCode());
     }
 }

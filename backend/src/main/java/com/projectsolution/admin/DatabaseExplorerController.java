@@ -100,6 +100,11 @@ public class DatabaseExplorerController {
         m.put("custom_requests", new Table(List.of("id", "reference_id", "name", "email", "mobile", "status", "created_at", "updated_at"), List.of("reference_id", "name", "email", "status")));
         m.put("cms_records", new Table(List.of("id", "resource_type", "slug", "title", "status", "published", "created_at", "updated_at"), List.of("resource_type", "slug", "title", "status")));
         m.put("analytics_events", new Table(List.of("id", "event_type", "page_path", "referrer_host", "viewport", "created_at"), List.of("event_type", "page_path", "referrer_host")));
+        // Analytics tables: hashed visitor/session keys are deliberately not exposed.
+        m.put("visitors", new Table(List.of("id", "first_seen_at", "last_seen_at", "session_count", "first_source", "first_referrer_host", "first_utm_campaign"), List.of("first_source", "first_referrer_host", "first_utm_campaign")));
+        m.put("visitor_sessions", new Table(List.of("id", "visitor_id", "started_at", "last_seen_at", "landing_path", "exit_path", "source", "referrer_host", "utm_source", "utm_medium", "utm_campaign", "device_type", "browser", "os", "country", "page_views", "event_count", "engaged_seconds", "is_returning"), List.of("landing_path", "exit_path", "source", "referrer_host", "utm_campaign", "browser", "os", "country")));
+        m.put("page_views", new Table(List.of("id", "session_id", "visitor_id", "path", "viewed_at", "engaged_seconds"), List.of("path")));
+        m.put("visitor_events", new Table(List.of("id", "session_id", "visitor_id", "event_name", "is_conversion", "path", "label", "occurred_at"), List.of("event_name", "path", "label")));
         m.put("audit_logs", new Table(List.of("id", "actor_username", "action", "resource_type", "resource_id", "request_id", "created_at"), List.of("actor_username", "action", "resource_type", "resource_id")));
         return Map.copyOf(m);
     }

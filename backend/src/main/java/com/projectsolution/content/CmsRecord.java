@@ -26,6 +26,8 @@ public class CmsRecord {
     public boolean isPublished() { return published; }
     public String getPayloadJson() { return payloadJson; }
     public Instant getUpdatedAt() { return updatedAt; }
+    /** Replaces the editable content; status and publication are changed only through lifecycle(). */
+    public void edit(String slug, String title, String payloadJson) { this.slug = slug; this.title = title; this.payloadJson = payloadJson; }
     public void lifecycle(String status, Boolean published) {
         if (status != null) {
             if (!java.util.Set.of("NEW", "IN_REVIEW", "RESPONDED", "CLOSED", "DRAFT", "ARCHIVED", "PUBLISHED", "UNPUBLISHED").contains(status)) throw new IllegalArgumentException("Invalid record status.");
