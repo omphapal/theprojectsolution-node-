@@ -1,5 +1,6 @@
 "use client";
 
+import MediaPicker from "./MediaPicker";
 import { Children, cloneElement, isValidElement, useEffect, useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +30,8 @@ type FormProject = {
   thumbnailAlt: string;
   gallery: string;
   videoUrl: string;
+  demoUrl: string;
+  githubUrl: string;
   modelUrl: string;
   problemStatement: string;
   proposedSolution: string;
@@ -57,7 +60,7 @@ type ApiFailure = Error & { status?: number };
 
 const emptyForm = (): FormProject => ({
   title: "", slug: "", abstract: "", description: "", category: "", branch: "", subcategory: "", projectType: "", hardwareSoftware: "", difficulty: "",
-  technologies: "", programmingLanguages: "", tags: "", thumbnailUrl: "", thumbnailAlt: "", gallery: "", videoUrl: "", modelUrl: "",
+  technologies: "", programmingLanguages: "", tags: "", thumbnailUrl: "", thumbnailAlt: "", gallery: "", videoUrl: "", demoUrl: "", githubUrl: "", modelUrl: "",
   problemStatement: "", proposedSolution: "", objectives: "", applications: "", components: "", tools: "", systemArchitecture: "", workingPrinciple: "", learningOutcomes: "", features: "", modules: "",
   hardware: "", software: "", documentation: "", relatedProjectIds: [], featured: false, seoTitle: "", metaDescription: "", canonicalUrl: "",
 });
@@ -92,6 +95,8 @@ function formFromProject(project: Project): FormProject {
     thumbnailAlt: project.thumbnailAlt ?? "",
     gallery: (project.gallery ?? []).map((image) => [image.url, image.alt ?? "", image.caption ?? ""].join(" | ")).join("\n"),
     videoUrl: project.videoUrl ?? "",
+    demoUrl: typeof project.demoUrl === "string" ? project.demoUrl : "",
+    githubUrl: typeof project.githubUrl === "string" ? project.githubUrl : "",
     modelUrl: project.modelUrl ?? "",
     problemStatement: project.problemStatement ?? "",
     proposedSolution: project.proposedSolution ?? "",
@@ -158,6 +163,8 @@ function toPayload(form: FormProject, domains: Taxonomy[]): Omit<Project, "id"> 
     thumbnailAlt: form.thumbnailAlt.trim() || undefined,
     gallery,
     videoUrl: form.videoUrl.trim() || undefined,
+    demoUrl: form.demoUrl.trim() || undefined,
+    githubUrl: form.githubUrl.trim() || undefined,
     modelUrl: form.modelUrl.trim() || undefined,
     problemStatement: form.problemStatement.trim() || undefined,
     proposedSolution: form.proposedSolution.trim() || undefined,
@@ -416,7 +423,7 @@ export default function ProjectManager() {
   }
 
   function archive(project: Project) {
-    if (typeof window !== "undefined" && !window.confirm(`Archive “${project.title}”? It will be hidden from the public catalogue; the record and enquiries will be preserved.`)) return;
+    if (typeof window !== "undefined" && !window.confirm(`Remove “${project.title}” from the website? It disappears from the public catalogue. The record and student enquiries are kept, and you can restore it later with “Restore draft”.`)) return;
     statusMutation.mutate({ id: String(project.id), action: "status", value: "ARCHIVED" });
   }
 
@@ -428,11 +435,10 @@ export default function ProjectManager() {
     <section>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Content operations</p>
-          <h1 className="mt-2 text-3xl">Projects</h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-soft">Manage the Spring-backed project catalogue. Public pages read published records from the API; this screen never saves a project locally.</p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Website projects</h1>
+          <p className="mt-2 max-w-2xl text-sm text-slate-soft">The projects students see on the website. A new project stays hidden until you press “Make visible on website”. Changes appear on the website within a minute.</p>
         </div>
-        <button className="btn btn-primary" onClick={newProject}>Add project</button>
+        <button className="btn btn-primary !min-h-12" onClick={newProject}>Add new project</button>
       </header>
 
       {message && <p role="status" aria-live="polite" className="mt-5 rounded-xl border hairline bg-white p-4 text-sm">{message}</p>}
@@ -504,10 +510,12 @@ export default function ProjectManager() {
 
               <fieldset className="grid gap-4 rounded-xl border hairline p-4 md:grid-cols-2">
                 <legend className="px-2 font-semibold">Media and documentation</legend>
-                <div className="md:col-span-2"><Field label="Main image URL" hint="Use the existing Media library URL. Upload storage is not exposed by the current API contract."><div className="flex flex-wrap items-center gap-2"><input type="url" className={`${fieldClass} min-w-0 flex-1`} value={form.thumbnailUrl} onChange={(event) => changeForm("thumbnailUrl", event.target.value)} placeholder="https://…" /><Link href="/admin/media" className="text-sm underline">Open media library</Link></div></Field></div>
+                <div className="md:col-span-2"><Field label="Main picture" hint="Shown on the project card and at the top of the project page. Choose from Images or upload a new one."><MediaPicker value={form.thumbnailUrl} folder="Projects" onChange={(url, alt) => { changeForm("thumbnailUrl", url); if (alt && !form.thumbnailAlt) changeForm("thumbnailAlt", alt); }} /></Field></div>
                 <div className="md:col-span-2"><Field label="Main image alternative text"><input className={fieldClass} value={form.thumbnailAlt} onChange={(event) => changeForm("thumbnailAlt", event.target.value)} /></Field></div>
-                <div className="md:col-span-2"><Field label="Gallery images" hint="One per line: https image URL | descriptive alternative text | optional caption. Line order controls display order."><textarea rows={4} className={textClass} value={form.gallery} onChange={(event) => changeForm("gallery", event.target.value)} placeholder="https://…/diagram.png | System block diagram | System architecture" /></Field></div>
+                <div className="md:col-span-2"><div className="mb-2"><MediaPicker label="Add picture to gallery" folder="Projects" onChange={(url, alt) => { if (url) changeForm("gallery", [form.gallery.trim(), `${url} | ${alt ?? ""} | `].filter(Boolean).join("\n")); }} /></div><Field label="Gallery pictures" hint="One per line: picture address | description | optional caption. Line order is the display order."><textarea rows={4} className={textClass} value={form.gallery} onChange={(event) => changeForm("gallery", event.target.value)} placeholder="https://…/diagram.png | System block diagram | System architecture" /></Field></div>
                 <Field label="Video URL"><input type="url" className={fieldClass} value={form.videoUrl} onChange={(event) => changeForm("videoUrl", event.target.value)} /></Field>
+                <Field label="Live demo link (optional)" hint="Shown as a “Live demo” button. Must start with https://"><input type="url" pattern="https://.*" className={fieldClass} value={form.demoUrl} onChange={(event) => changeForm("demoUrl", event.target.value)} placeholder="https://…" /></Field>
+                <Field label="GitHub link (optional)" hint="Shown as a “Source on GitHub” button"><input type="url" pattern="https://(www\.)?github\.com/.*" className={fieldClass} value={form.githubUrl} onChange={(event) => changeForm("githubUrl", event.target.value)} placeholder="https://github.com/…" /></Field>
                 <Field label="3D model URL"><input type="url" className={fieldClass} value={form.modelUrl} onChange={(event) => changeForm("modelUrl", event.target.value)} /></Field>
                 <div className="md:col-span-2"><Field label="Project documents" hint="One per line: document label | public document URL. Private uploads are not available here."><textarea rows={3} className={textClass} value={form.documentation} onChange={(event) => changeForm("documentation", event.target.value)} placeholder="Circuit diagram | https://…/circuit.pdf" /></Field></div>
               </fieldset>
@@ -574,8 +582,8 @@ export default function ProjectManager() {
                 <button className="btn btn-ghost !min-h-9 !px-3 text-xs" onClick={() => setPreview(project)}>Preview</button>
                 <button className="btn btn-ghost !min-h-9 !px-3 text-xs" onClick={() => void openExisting(project)}>Edit</button>
                 <button className="btn btn-ghost !min-h-9 !px-3 text-xs" onClick={() => void openExisting(project, true)}>Duplicate</button>
-                {status !== "ARCHIVED" && <button className="btn btn-ghost !min-h-9 !px-3 text-xs" disabled={statusMutation.isPending} onClick={() => statusMutation.mutate({ id: String(project.id), action: "publish", value: status !== "PUBLISHED" })}>{status === "PUBLISHED" ? "Unpublish" : "Publish"}</button>}
-                {status === "ARCHIVED" ? <button className="btn btn-ghost !min-h-9 !px-3 text-xs" disabled={statusMutation.isPending} onClick={() => statusMutation.mutate({ id: String(project.id), action: "status", value: "DRAFT" })}>Restore draft</button> : <button className="btn btn-ghost !min-h-9 !px-3 text-xs" disabled={statusMutation.isPending} onClick={() => archive(project)}>Archive</button>}
+                {status !== "ARCHIVED" && <button className="btn btn-ghost !min-h-9 !px-3 text-xs" disabled={statusMutation.isPending} onClick={() => statusMutation.mutate({ id: String(project.id), action: "publish", value: status !== "PUBLISHED" })}>{status === "PUBLISHED" ? "Hide from website" : "Make visible on website"}</button>}
+                {status === "ARCHIVED" ? <button className="btn btn-ghost !min-h-9 !px-3 text-xs" disabled={statusMutation.isPending} onClick={() => statusMutation.mutate({ id: String(project.id), action: "status", value: "DRAFT" })}>Restore draft</button> : <button className="btn btn-ghost !min-h-9 !px-3 text-xs" disabled={statusMutation.isPending} onClick={() => archive(project)}>Remove project</button>}
                 {status === "PUBLISHED" && <Link className="btn btn-ghost !min-h-9 !px-3 text-xs" href={`/projects/${project.slug}`} target="_blank">Open public page</Link>}
               </div></td>
             </tr>;

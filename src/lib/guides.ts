@@ -39,7 +39,7 @@ export const GUIDES: Guide[] = [
       { heading: "Match the project to your branch", body: "Computer, IT and AI & DS students usually choose software, data or AI projects. E&TC, Electrical and Instrumentation students are often expected to include hardware such as sensors, microcontrollers or control circuits. Ask your guide what your department expects." },
       { heading: "Shortlist, then compare", steps: ["Shortlist three to five topics.", "Compare their technologies, hardware and features side by side.", "Discuss the shortlist with your guide before committing."] },
     ],
-    related: [{ label: "Use the Project Finder", href: "/finder" }, { label: "Compare shortlisted projects", href: "/compare" }, { label: "Browse 668 topic ideas", href: "/project-topics" }],
+    related: [{ label: "Unlock Projects", href: "/finder" }, { label: "Customize My Project", href: "/custom-project" }, { label: "Compare shortlisted projects", href: "/compare" }, { label: "Browse 668 topic ideas", href: "/project-topics" }],
   },
   {
     slug: "write-a-project-abstract", title: "How to write a project abstract", stage: "Plan", minutes: 4,

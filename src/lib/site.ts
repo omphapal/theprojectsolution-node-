@@ -1,6 +1,10 @@
 export const SITE = {
   name: "The Project Solution",
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+  /**
+   * Canonical origin for metadata, sitemap and structured data. Set NEXT_PUBLIC_SITE_URL in every deployment;
+   * production builds fall back to the live domain so canonical URLs can never point at localhost.
+   */
+  url: (process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === "production" ? "https://www.theprojectsolution.in" : "http://localhost:3000")).replace(/\/$/, ""),
   description:
     "Explore final-year engineering projects, understand the technologies behind them and prepare confidently — Android, Python, Web, AI/ML, IoT and Blockchain projects with source code, reports, PPT and viva support.",
 };
@@ -29,16 +33,7 @@ export const ABOUT = {
 };
 
 
-export type NavItem = { label: string; href: string; menu?: "explore" | "learn" };
-export const NAV: NavItem[] = [
-  { label: "Explore", href: "/projects", menu: "explore" },
-  { label: "Project Finder", href: "/finder" },
-  { label: "Technologies", href: "/technologies" },
-  { label: "Learn", href: "/learn", menu: "learn" },
-  { label: "Services", href: "/services" },
-  { label: "About", href: "/about" },
-  { label: "Contact", href: "/contact" },
-];
+/* Navigation lives in src/lib/navigation.ts (the single source of truth). */
 
 export const slugify = (value: string) => value
   .normalize("NFKD")

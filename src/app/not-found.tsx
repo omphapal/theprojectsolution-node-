@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="t-lead mx-auto mt-5">The link may be old or mistyped. These will get you back on track:</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link href="/projects" className="btn btn-primary">Explore projects</Link>
-        <Link href="/finder" className="btn btn-ghost">Project Finder</Link>
+        <Link href="/custom-project" className="btn btn-ghost">Customize My Project</Link>
         <Link href="/" className="btn btn-ghost">Home</Link>
       </div>
     </main>

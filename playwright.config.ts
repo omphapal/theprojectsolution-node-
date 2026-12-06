@@ -21,7 +21,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port ${testPort}`,
+    // Clear Next's persisted fetch cache first, so runs never reuse catalogue responses from an earlier API session.
+    command: `node -e "require('fs').rmSync('.next/cache/fetch-cache',{recursive:true,force:true})" && node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port ${testPort}`,
     url: `http://127.0.0.1:${testPort}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

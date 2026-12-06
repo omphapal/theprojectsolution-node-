@@ -1,110 +1,111 @@
-import raw from "@/data/catalogue.json";
-import type { Project } from "@/lib/api/types";
 import { isHardware, techsFor } from "@/lib/tech";
-import { photoFor, type Photo } from "@/data/photos";
 
 /**
- * The project catalogue.
+ * Client-safe catalogue types and helpers. This module imports NO project data, so importing it from a
+ * client component never ships catalogue records (or gated details) to the browser.
  *
- * Source of truth, in order:
- *  1. Published records from the Spring Boot API (when the API is reachable).
- *  2. The 20 project records published on the live website (www.theprojectsolution.in),
- *     captured verbatim into src/data/catalogue.json by scripts/parse-live-catalogue.cjs.
- *
- * An API record with the same slug replaces the captured record. Nothing here invents
- * difficulty, ratings, popularity or deliverables; every derived field is computed from
- * the listed technologies and is explained wherever it is shown.
+ * Data access is server-side in src/lib/projects-data.ts:
+ *   1. the Spring Boot API (`/catalogue/projects`, backed by the MySQL catalogue), else
+ *   2. src/data/catalogue-teasers.json, generated from the same dataset the database importer uses
+ *      (scripts/build-catalogue-dataset.mjs).
+ * Neither source contains features, deliverables or other full details: those are served only by
+ * GET /catalogue/projects/{slug}/details after a project-interest submission (ProjectGate).
  */
 
-export type CatalogueProject = Project & {
-  deliverables?: string[];
-  sourceUrl?: string;
-  /** "live-site" for captured records, "api" for database records. */
-  origin: "live-site" | "api";
+export type Visual = { motif: string; variant: string; photo?: string | null };
+export type MediaRef = { kind: "ILLUSTRATION" | "PHOTO" | "SCREENSHOT" | "UPLOAD"; path: string; alt: string; source?: string; licence?: string; licenceUrl?: string };
+
+export type CatalogueProject = {
+  slug: string;
+  title: string;
+  abstract?: string;
+  kind: "detailed" | "topic";
+  contentStatus?: string;
+  domain: string;
+  secondaryDomains: string[];
+  themes: string[];
+  technologies: string[];
+  category?: string;
+  branch?: string;
+  featured?: boolean;
+  visual: Visual;
+  card?: MediaRef;
+  hero?: MediaRef;
 };
 
-export type Track = { key: string; label: string; color: string; soft: string; text: string; grad: string };
+export type Track = { key: string; label: string; short: string; color: string; soft: string; text: string; grad: string; hardware?: boolean };
 
-/** Colour coding for project tracks, derived from the live brand palette. */
+/** One muted hue per domain, ordered by catalogue priority (IoT first). Used for dots, rules and illustration tints. */
 export const TRACKS: Record<string, Track> = {
-  android: { key: "android", label: "Android", color: "#ff6a63", soft: "#ffe9e7", text: "#b3322f", grad: "linear-gradient(135deg,#ff6a63,#f2508f)" },
-  python: { key: "python", label: "Python", color: "#f5a623", soft: "#fdf2d8", text: "#8a5a00", grad: "linear-gradient(135deg,#f5c04e,#ff8a3d)" },
-  web: { key: "web", label: "Web Development", color: "#3b6cff", soft: "#e7edff", text: "#2448c8", grad: "linear-gradient(135deg,#3b6cff,#22c7e8)" },
-  "ai-ml": { key: "ai-ml", label: "AI / ML", color: "#7b3fe4", soft: "#efe7fe", text: "#6528d4", grad: "linear-gradient(135deg,#7b3fe4,#f2508f)" },
-  iot: { key: "iot", label: "IoT", color: "#12b5c9", soft: "#dcf6fa", text: "#08718f", grad: "linear-gradient(135deg,#22c7e8,#0f9d7a)" },
-  blockchain: { key: "blockchain", label: "Blockchain", color: "#4b3fd6", soft: "#e9e7fb", text: "#3c30c0", grad: "linear-gradient(135deg,#4b3fd6,#580070)" },
-  other: { key: "other", label: "Engineering", color: "#702b70", soft: "#f3e6f4", text: "#702b70", grad: "linear-gradient(135deg,#702b70,#7b3fe4)" },
+  iot: { key: "iot", label: "IoT & Embedded Systems", short: "IoT", color: "#2f7272", soft: "#e2eded", text: "#1f5252", grad: "linear-gradient(135deg,#1c4646,#2f7272)", hardware: true },
+  embedded: { key: "embedded", label: "Embedded & Electronics", short: "Embedded", color: "#7a6a2f", soft: "#f0ecdc", text: "#574a19", grad: "linear-gradient(135deg,#4d421b,#7a6a2f)", hardware: true },
+  robotics: { key: "robotics", label: "Robotics", short: "Robotics", color: "#8a5a4a", soft: "#f2e8e3", text: "#673f32", grad: "linear-gradient(135deg,#5a3a30,#8a5a4a)", hardware: true },
+  "ai-ml": { key: "ai-ml", label: "AI & Machine Learning", short: "AI / ML", color: "#6b2e93", soft: "#efe8f3", text: "#4f1675", grad: "linear-gradient(135deg,#45065e,#6b2e93)" },
+  "data-science": { key: "data-science", label: "Data Science", short: "Data", color: "#3d5578", soft: "#e4e9f0", text: "#2b3f5c", grad: "linear-gradient(135deg,#263a55,#3d5578)" },
+  android: { key: "android", label: "Android Development", short: "Android", color: "#4a7a5c", soft: "#e5ede6", text: "#335842", grad: "linear-gradient(135deg,#2c4a37,#4a7a5c)" },
+  python: { key: "python", label: "Python Development", short: "Python", color: "#b07a2e", soft: "#f4ead9", text: "#7a5113", grad: "linear-gradient(135deg,#6e4a15,#b07a2e)" },
+  web: { key: "web", label: "Web Development", short: "Web", color: "#3f5f86", soft: "#e5eaf1", text: "#2e4766", grad: "linear-gradient(135deg,#263a55,#3f5f86)" },
+  blockchain: { key: "blockchain", label: "Blockchain", short: "Blockchain", color: "#5f5b91", soft: "#eae9f2", text: "#45416f", grad: "linear-gradient(135deg,#38355e,#5f5b91)" },
 };
+export const DOMAIN_ORDER = Object.keys(TRACKS);
 
-export function trackOf(category?: string): Track {
-  const c = (category ?? "").toLowerCase();
+export const THEMES: { slug: string; name: string }[] = [
+  { slug: "smart-agriculture", name: "Smart Agriculture" }, { slug: "smart-home", name: "Smart Home" },
+  { slug: "health-monitoring", name: "Health Monitoring" }, { slug: "personal-safety", name: "Women & Personal Safety" },
+  { slug: "environmental", name: "Environmental Monitoring" }, { slug: "robotics", name: "Robotics" },
+  { slug: "industrial", name: "Industrial Automation" }, { slug: "smart-energy", name: "Smart Energy" },
+  { slug: "smart-campus", name: "Smart Campus" }, { slug: "security", name: "Security & Surveillance" },
+  { slug: "vehicle", name: "Vehicle & Transport" }, { slug: "disaster", name: "Disaster Detection" },
+];
+export const themeName = (slug: string) => THEMES.find((t) => t.slug === slug)?.name ?? slug;
+
+/** Track for a project: by domain slug, falling back to a free-text category (API records created by admins). */
+export function trackOf(domainOrCategory?: string): Track {
+  const c = (domainOrCategory ?? "").toLowerCase();
+  if (TRACKS[c]) return TRACKS[c];
   if (c.includes("android") || c.includes("mobile")) return TRACKS.android;
   if (c.includes("block")) return TRACKS.blockchain;
-  if (c.includes("ai") || c.includes("ml") || c.includes("machine") || c.includes("data")) return TRACKS["ai-ml"];
-  if (c.includes("iot") || c.includes("embedded") || c.includes("electronic") || c.includes("arduino")) return TRACKS.iot;
+  if (c.includes("robot")) return TRACKS.robotics;
+  if (c.includes("embedded") || c.includes("electronic") || c.includes("arduino")) return TRACKS.embedded;
+  if (c.includes("iot")) return TRACKS.iot;
+  if (c.includes("data")) return TRACKS["data-science"];
+  if (c.includes("ai") || c.includes("ml") || c.includes("machine")) return TRACKS["ai-ml"];
   if (c.includes("web")) return TRACKS.web;
   if (c.includes("python")) return TRACKS.python;
-  return TRACKS.other;
+  return TRACKS.web;
 }
 
-type RawProject = (typeof raw.projects)[number];
-
-function fromLive(p: RawProject): CatalogueProject {
-  return {
-    id: p.slug,
-    slug: p.slug,
-    title: p.title,
-    abstract: p.abstract,
-    category: p.category,
-    categorySlug: p.categorySlug,
-    branch: p.branch,
-    projectType: p.projectType,
-    technologies: p.technologies,
-    features: p.features,
-    deliverables: p.deliverables,
-    sourceUrl: p.sourceUrl,
-    origin: "live-site",
-  };
+/** Default order: domain priority (IoT first), detailed records before topic ideas, then catalogue order. */
+export function catalogueOrder(a: CatalogueProject & { order?: number }, b: CatalogueProject & { order?: number }) {
+  const da = DOMAIN_ORDER.indexOf(a.domain), db = DOMAIN_ORDER.indexOf(b.domain);
+  if (da !== db) return (da < 0 ? 99 : da) - (db < 0 ? 99 : db);
+  if (a.kind !== b.kind) return a.kind === "detailed" ? -1 : 1;
+  return (a.order ?? 0) - (b.order ?? 0) || a.slug.localeCompare(b.slug);
 }
-
-export const LIVE_CATALOGUE: CatalogueProject[] = raw.projects.map(fromLive);
-export const CATALOGUE_SOURCE = { url: raw.source, capturedAt: raw.capturedAt };
-
-/** Merge API records over captured records (API wins on slug), keeping live-site order. */
-export function mergeCatalogue(api: Project[] = []): CatalogueProject[] {
-  const bySlug = new Map(api.map((p) => [p.slug, { ...p, origin: "api" as const }]));
-  const merged: CatalogueProject[] = LIVE_CATALOGUE.map((p) => bySlug.get(p.slug) ?? p);
-  for (const p of api) if (!LIVE_CATALOGUE.some((l) => l.slug === p.slug)) merged.push({ ...p, origin: "api" });
-  return merged;
-}
-
-export const findLive = (slug: string) => LIVE_CATALOGUE.find((p) => p.slug === slug);
 
 /** Transparent facts derived only from a record's own technology list. */
-export function profileOf(p: Pick<Project, "technologies">) {
+export function profileOf(p: Pick<CatalogueProject, "technologies"> & { domain?: string }) {
   const techs = techsFor(p.technologies);
-  const hardware = isHardware(p.technologies);
-  return {
-    techs,
-    hardware,
-    build: hardware ? "Hardware + software" : "Software only",
-    stackSize: p.technologies?.length ?? 0,
-  };
+  const hardware = isHardware(p.technologies) || !!(p.domain && TRACKS[p.domain]?.hardware);
+  return { techs, hardware, build: hardware ? "Hardware + software" : "Software only", stackSize: p.technologies?.length ?? 0 };
 }
 
-/** Lightweight, client-safe shape used by interactive discovery tools. */
+/** Lightweight, client-safe shape used by interactive discovery tools (teaser fields only). */
 export type DiscoveryItem = {
   slug: string;
   title: string;
   abstract?: string;
+  kind: "detailed" | "topic";
+  domain: string;
+  secondaryDomains: string[];
+  themes: string[];
   category?: string;
   branch?: string;
   technologies: string[];
   techSlugs: string[];
   hardware: boolean;
-  features: string[];
-  deliverables: string[];
   track: string;
+  visual: Visual;
   order: number;
 };
 
@@ -112,30 +113,94 @@ export function toDiscovery(list: CatalogueProject[]): DiscoveryItem[] {
   return list.map((p, i) => {
     const prof = profileOf(p);
     return {
-      slug: p.slug,
-      title: p.title,
-      abstract: p.abstract,
-      category: p.category,
-      branch: p.branch,
-      technologies: p.technologies ?? [],
-      techSlugs: prof.techs.map((t) => t.slug),
-      hardware: prof.hardware,
-      features: p.features ?? [],
-      deliverables: p.deliverables ?? [],
-      track: trackOf(p.category).key,
-      order: i,
+      slug: p.slug, title: p.title, abstract: p.abstract, kind: p.kind, domain: p.domain, secondaryDomains: p.secondaryDomains,
+      themes: p.themes, category: p.category ?? trackOf(p.domain).label, branch: p.branch, technologies: p.technologies ?? [],
+      techSlugs: prof.techs.map((t) => t.slug), hardware: prof.hardware, track: trackOf(p.domain).key, visual: p.visual, order: i,
     };
   });
 }
 
+export const domainLabel = (p: { domain: string; category?: string; kind?: string }) =>
+  p.kind === "detailed" && p.category ? p.category : trackOf(p.domain).short;
+
+// ------------------------------------------------------------------ locked catalogue
+
 /**
- * Representative photo for a project: the nth project of a track gets the nth photo of that
- * track's pool (catalogue order), so neighbouring cards differ. API projects with their own
- * thumbnail never use this.
+ * A catalogue record before the visitor has unlocked the catalogue: enough to count and group projects
+ * (domain, kind, themes, stack, illustration) but nothing that names one. No slug, title or abstract.
  */
-export function projectPhoto(slug: string, category?: string): Photo {
-  const track = trackOf(category).key;
-  const sameTrack = LIVE_CATALOGUE.filter((p) => trackOf(p.category).key === track);
-  const n = sameTrack.findIndex((p) => p.slug === slug);
-  return photoFor(slug, track, n >= 0 ? n : undefined);
+export type LockedItem = {
+  kind: "detailed" | "topic";
+  domain: string;
+  secondaryDomains: string[];
+  themes: string[];
+  technologies: string[];
+  branch?: string;
+  visual: Visual;
+};
+
+/** A raw API / dataset record, before normalisation. */
+export type RawProject = Omit<CatalogueProject, "visual" | "secondaryDomains" | "themes" | "technologies" | "domain"> & {
+  visual?: Visual; secondaryDomains?: string[]; themes?: string[]; technologies?: string[]; domain?: string; order?: number;
+};
+
+export function normaliseProject(p: RawProject): CatalogueProject {
+  return {
+    slug: p.slug, title: p.title, abstract: p.abstract ?? undefined, kind: p.kind === "topic" ? "topic" : "detailed",
+    contentStatus: p.contentStatus, domain: p.domain ?? "web", secondaryDomains: p.secondaryDomains ?? [], themes: p.themes ?? [],
+    technologies: p.technologies ?? [], category: p.category ?? undefined, branch: p.branch ?? undefined, featured: p.featured,
+    visual: p.visual ?? { motif: "code", variant: "editor" }, card: p.card, hero: p.hero,
+  };
+}
+
+export function toLocked(p: Partial<LockedItem> & { domain?: string }): LockedItem {
+  return {
+    kind: p.kind === "topic" ? "topic" : "detailed", domain: p.domain ?? "web", secondaryDomains: p.secondaryDomains ?? [],
+    themes: p.themes ?? [], technologies: p.technologies ?? [], branch: p.branch ?? undefined, visual: p.visual ?? { motif: "code", variant: "editor" },
+  };
+}
+
+/** First sentence of an abstract, at most 180 characters: the public summary of a project page (mirrors the API). */
+export function summaryOf(text?: string | null): string | undefined {
+  if (!text?.trim()) return undefined;
+  let t = text.trim().replace(/\s+/g, " ");
+  const end = t.indexOf(". ");
+  if (end > 0) t = t.slice(0, end + 1);
+  if (t.length <= 180) return t;
+  const cut = t.lastIndexOf(" ", 177);
+  return t.slice(0, cut > 80 ? cut : 177).replace(/[,;:\s]+$/, "") + "…";
+}
+
+/** Filters that a locked list can be scoped by. Every field is optional; all given fields must match. */
+export type Scope = { track?: string[]; theme?: string[]; tech?: string; kind?: "" | "detailed" | "topic"; build?: "" | "hardware" | "software"; branch?: string[] };
+
+type Countable = Pick<LockedItem, "kind" | "domain" | "secondaryDomains" | "themes" | "technologies" | "branch">;
+
+export function inScope(p: Countable, s: Scope): boolean {
+  if (s.track?.length && !s.track.includes(trackOf(p.domain).key) && !p.secondaryDomains.some((d) => s.track!.includes(d))) return false;
+  if (s.theme?.length && !s.theme.some((t) => p.themes.includes(t))) return false;
+  if (s.kind && p.kind !== s.kind) return false;
+  if (s.branch?.length && !(p.branch && s.branch.includes(p.branch))) return false;
+  const prof = profileOf(p);
+  if (s.build && (s.build === "hardware") !== prof.hardware) return false;
+  if (s.tech && !prof.techs.some((t) => t.slug === s.tech)) return false;
+  return true;
+}
+
+/** Real counts for a locked list: total, per domain, per theme. */
+export function countScope(items: Countable[], s: Scope = {}) {
+  const scoped = items.filter((p) => inScope(p, s));
+  const domains: Record<string, number> = {};
+  const themes: Record<string, number> = {};
+  for (const p of scoped) {
+    const k = trackOf(p.domain).key;
+    domains[k] = (domains[k] ?? 0) + 1;
+    for (const t of p.themes) themes[t] = (themes[t] ?? 0) + 1;
+  }
+  return { total: scoped.length, ideas: scoped.filter((p) => p.kind === "topic").length, domains, themes };
+}
+
+/** Illustrations for the blurred placeholder cards: the first matching records' art, never their names. */
+export function previewsFor(items: LockedItem[], s: Scope = {}, n = 6): Pick<LockedItem, "kind" | "domain" | "visual">[] {
+  return items.filter((p) => inScope(p, s)).slice(0, n).map((p) => ({ kind: p.kind, domain: p.domain, visual: p.visual }));
 }

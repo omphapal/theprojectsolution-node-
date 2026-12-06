@@ -1,6 +1,6 @@
 import { api, qs } from "./client";
 import { E } from "./endpoints";
-import type { Article, Faq, PageContent, Paged, Project, SiteSettings, Taxonomy, Technology, Testimonial } from "./types";
+import type { Article, Faq, PageContent, Paged, Project, SiteContent, SiteSettings, Taxonomy, Technology, Testimonial } from "./types";
 
 /** Accepts either a bare array or a Spring Page ({content,totalElements,...}) or {items,total}. */
 export function normalizeList<T>(raw: unknown): T[] {
@@ -85,4 +85,12 @@ export async function listArticles(page = 1) {
 
 export const getArticle = (slug: string) => api.get<Article>(E.article(slug), { revalidate: 120 });
 export const getSiteSettings = () => api.get<SiteSettings>(E.siteSettings, { revalidate: 300 });
+
+/** Settings, announcements and promotions in one request. Falls back to settings only when the API is older. */
+export async function getSiteContent(): Promise<SiteContent> {
+  const r = await api.get<SiteContent>("/content/site", { revalidate: 300 });
+  if (r.ok && r.data && typeof r.data === "object") return { settings: r.data.settings ?? {}, announcements: Array.isArray(r.data.announcements) ? r.data.announcements : [], promotions: Array.isArray(r.data.promotions) ? r.data.promotions : [] };
+  const s = await getSiteSettings();
+  return { settings: s.ok ? s.data : {}, announcements: [], promotions: [] };
+}
 export const getPage = (slug: string) => api.get<PageContent>(E.page(slug), { revalidate: 300 });

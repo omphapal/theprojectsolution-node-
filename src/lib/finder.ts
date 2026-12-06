@@ -1,95 +1,119 @@
 import type { DiscoveryItem } from "@/lib/catalogue";
-import { TECH } from "@/lib/tech";
 
 /**
- * Transparent, rule-based project matching. Every point awarded produces a human-readable
- * reason, and the rules are shown to students on the Finder page. No AI service involved.
+ * "Unlock Projects" wizard data and the offline fallback for recommendations.
+ *
+ * Recommendations normally come from POST /catalogue/recommend (CatalogueStore#recommend, over the MySQL
+ * catalogue). If the API is unreachable, `recommendLocally` applies the same published rules to the same records
+ * (the generated teaser dataset), so a student is never shown random or hard-coded picks.
  */
-export type FinderAnswers = {
-  level: string;          // diploma | degree | pg | mini
-  branch: string;         // live-site branch label or ""
-  languages: string[];    // tech slugs
-  interests: string[];    // track keys
-  experience: string;     // new | some | confident
-  build: string;          // software | hardware | either
+export type WizardAnswers = {
+  domain: string;
+  /** A catalogue project type from GET /catalogue/project-types (e.g. "smart-parking", "theme:agriculture"), or "custom" / "not-sure". */
+  projectType: string;
+  /** How the student wants to start: existing / modify / custom / new (optional). */
+  approach: string;
+  course: string;
+  branch: string;
+  year: string;
+  team: string;
+  deadline: string;
+  technologies: string[];
+  functionality: string;
+  complexity: string;
+  duration: string;
+  budget: string;
+  hardware: string;
+  collegeRequirements: string;
+  deliverables: string[];
+  additional: string;
 };
 
-export const LEVELS = [
-  { v: "mini", label: "Mini project (2nd / 3rd year)" },
-  { v: "diploma", label: "Diploma final year" },
-  { v: "degree", label: "BE / BTech final year" },
-  { v: "pg", label: "BCA / MCA / MTech" },
-];
-export const BRANCH_OPTIONS = ["Computer / IT", "AI-ML & Data Science", "Electronics & Telecom", "Electrical", "Instrumentation", "Other"];
-export const LANGUAGE_OPTIONS = ["python", "java", "kotlin", "javascript", "php", "cpp"];
-export const INTERESTS = [
-  { v: "android", label: "Mobile apps", hint: "Android apps people use daily" },
-  { v: "ai-ml", label: "AI & data", hint: "Prediction, vision, language" },
-  { v: "web", label: "Websites & portals", hint: "Management systems, e-commerce" },
-  { v: "iot", label: "IoT & hardware", hint: "Sensors, boards, automation" },
-  { v: "python", label: "Desktop & automation", hint: "Python tools and assistants" },
-  { v: "blockchain", label: "Security & trust", hint: "Blockchain, verification" },
-];
-export const EXPERIENCE = [
-  { v: "new", label: "Just starting", hint: "I want something I can learn step by step" },
-  { v: "some", label: "Comfortable", hint: "I've built small programs before" },
-  { v: "confident", label: "Confident", hint: "I want a stretch challenge" },
-];
-export const BUILDS = [
-  { v: "software", label: "Software only" },
-  { v: "hardware", label: "Hardware + software" },
-  { v: "either", label: "Either is fine" },
+export const EMPTY_ANSWERS: WizardAnswers = {
+  domain: "", projectType: "", approach: "", course: "", branch: "", year: "", team: "", deadline: "", technologies: [], functionality: "",
+  complexity: "", duration: "", budget: "", hardware: "", collegeRequirements: "", deliverables: [], additional: "",
+};
+
+export const DOMAIN_OPTIONS = [
+  { v: "iot", label: "IoT & Embedded Systems", hint: "ESP32, Arduino, Raspberry Pi, sensors, GSM/GPS", recommended: true },
+  { v: "robotics", label: "Robotics", hint: "Bluetooth/Wi-Fi robots, arms, rovers, drones" },
+  { v: "ai-ml", label: "Artificial Intelligence & Machine Learning", hint: "Prediction, vision, language, recommendation" },
+  { v: "data-science", label: "Data Science", hint: "Dashboards, analytics, forecasting" },
+  { v: "android", label: "Android Development", hint: "Mobile apps with Firebase, maps, sensors" },
+  { v: "python", label: "Python Development", hint: "Desktop tools, automation, games" },
+  { v: "web", label: "Web Development", hint: "Portals, management systems, e-commerce" },
+  { v: "blockchain", label: "Blockchain", hint: "Verification, voting, smart contracts" },
+  { v: "other", label: "Other / not sure yet", hint: "We'll help you choose" },
 ];
 
-const HW_BRANCHES = ["Electronics & Telecom", "Electrical", "Instrumentation"];
-const ADVANCED = ["deep-learning", "blockchain"];
+/** Always offered in step 2, also when the catalogue cannot be reached. */
+export const OPEN_PROJECT_TYPES = [
+  { key: "not-sure", label: "Not sure yet", hint: "Show me the best matches in this domain" },
+  { key: "custom", label: "Something else / my own idea", hint: "Describe it in the next steps" },
+];
 
-export type Match = { p: DiscoveryItem; score: number; reasons: string[]; cautions: string[] };
+export const APPROACHES = [
+  { v: "existing", label: "An existing project topic", hint: "Pick from our catalogue as it is" },
+  { v: "modify", label: "Modify an existing project", hint: "Start from a catalogue project and change it" },
+  { v: "custom", label: "A completely customized project", hint: "Built to your college's exact requirements" },
+  { v: "new", label: "A new project idea", hint: "You have an idea — we help shape and build it" },
+];
 
-export function matchProjects(items: DiscoveryItem[], a: FinderAnswers): Match[] {
-  return items.map((p) => {
-    let score = 0;
-    const reasons: string[] = [];
-    const cautions: string[] = [];
-    const n = p.technologies.length;
+export const COURSES = ["BE / BTech", "Diploma", "BCA", "MCA", "MTech / ME", "BSc / MSc", "Other"];
+export const BRANCHES = ["Computer / IT", "AI-ML & Data Science", "Electronics & Telecom", "Electrical", "Instrumentation", "Mechanical / Mechatronics", "Other"];
+export const YEARS = ["2nd year", "3rd year", "Final year", "Passed out"];
+export const TEAMS = [{ v: "individual", label: "Individual" }, { v: "group-2-3", label: "Group of 2–3" }, { v: "group-4+", label: "Group of 4 or more" }];
 
-    if (a.interests.includes(p.track)) { score += 4; reasons.push(`Matches your interest in ${INTERESTS.find((i) => i.v === p.track)?.label.toLowerCase()}`); }
+export const HARDWARE_DOMAINS = ["iot", "embedded", "robotics"];
+export const TECH_OPTIONS: Record<string, string[]> = {
+  hardware: ["Arduino", "ESP32", "Raspberry Pi", "NodeMCU", "Sensors", "Robotics components", "GSM", "GPS", "RFID", "Bluetooth", "Wi-Fi", "Cloud connectivity"],
+  "ai-ml": ["Python", "TensorFlow / Keras", "OpenCV", "scikit-learn", "NLP", "Flask web app"],
+  "data-science": ["Python", "pandas", "Matplotlib", "scikit-learn", "Dashboard", "SQL"],
+  android: ["Java", "Kotlin", "Firebase", "Google Maps", "SQLite / Room", "Notifications"],
+  python: ["Tkinter", "Django", "Flask", "OpenCV", "pandas", "Automation"],
+  web: ["React", "Node.js", "PHP", "Django", "MySQL", "MongoDB"],
+  blockchain: ["Solidity", "Ethereum", "Web3.js", "React", "MetaMask"],
+  other: ["Python", "Java", "Arduino", "Android", "Web", "Database"],
+};
+export const techOptionsFor = (domain: string) => TECH_OPTIONS[HARDWARE_DOMAINS.includes(domain) ? "hardware" : domain] ?? TECH_OPTIONS.other;
 
-    const langHits = a.languages.filter((l) => p.techSlugs.includes(l));
-    if (langHits.length) { score += 3 * langHits.length; reasons.push(`Uses ${langHits.map((l) => TECH.find((t) => t.slug === l)?.name).join(" and ")}, which you selected`); }
+export const COMPLEXITY = [{ v: "basic", label: "Basic" }, { v: "intermediate", label: "Intermediate" }, { v: "advanced", label: "Advanced" }];
+export const DURATIONS = ["Under 1 month", "1–3 months", "3–6 months", "More than 6 months"];
+export const DELIVERABLES = ["Source code", "Project report (black book)", "PPT presentation", "Circuit diagram", "Hardware kit", "Research / IEEE paper", "Setup & installation support", "Viva preparation"];
+/** Deliverables that only make sense for hardware projects. */
+export const HARDWARE_DELIVERABLES = ["Circuit diagram", "Hardware kit"];
+export const DEADLINES = ["Within 2 weeks", "Within 1 month", "1–2 months", "3 months or more", "Not fixed yet"];
+export const BUDGET_RANGES = ["Under ₹3,000", "₹3,000–₹6,000", "₹6,000–₹10,000", "Above ₹10,000", "Not sure"];
+export const HARDWARE_AVAILABILITY = ["I have all components", "I have some components", "I need all components", "Not sure"];
 
-    if (a.branch && p.branch === a.branch) { score += 3; reasons.push(`Listed under ${a.branch}`); }
-    if (HW_BRANCHES.includes(a.branch)) {
-      if (p.hardware) { score += 2; reasons.push("Includes hardware, which electronics-side branches usually expect"); }
-      else cautions.push("Software-only — check that your department accepts it for your branch");
+export type Recommendation = DiscoveryItem & { score: number; reasons: string[] };
+
+const STOP = new Set(["with", "using", "based", "system", "project", "projects", "that", "this", "from", "into", "want", "need", "should", "would", "which", "have", "build", "create", "develop", "and", "the", "for"]);
+
+/** Same rules as CatalogueStore#recommend (backend). */
+export function recommendLocally(items: DiscoveryItem[], domain: string, technologies: string[], requirements: string, branch: string, limit = 6): Recommendation[] {
+  const words = [...new Set(requirements.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").split(" ").filter((w) => w.length >= 4 && !STOP.has(w)))];
+  const hw = HARDWARE_DOMAINS.includes(domain);
+  const electronics = /(electronic|electrical|instrument|e&tc|entc|mechatronic)/i.test(branch);
+  const out: Recommendation[] = [];
+  for (const p of items) {
+    let score = 0; const reasons: string[] = [];
+    if (domain && domain !== "other") {
+      if (p.domain === domain || (domain === "iot" && p.domain === "embedded")) { score += 40; reasons.push("In your chosen domain"); }
+      else if (p.secondaryDomains.includes(domain)) { score += 22; reasons.push("Also relevant to your chosen domain"); }
+      else if (hw && HARDWARE_DOMAINS.includes(p.domain)) { score += 12; reasons.push("Related hardware project"); }
+      else continue;
     }
-
-    if (a.build === "hardware") { if (p.hardware) { score += 3; reasons.push("Hardware + software, as you asked"); } else score -= 6; }
-    if (a.build === "software") { if (!p.hardware) { score += 2; reasons.push("Software only — no components to buy"); } else score -= 6; }
-
-    const advanced = p.techSlugs.some((s) => ADVANCED.includes(s));
-    if (a.experience === "new" || a.level === "mini") {
-      if (n <= 3 && !advanced) { score += 2; reasons.push(`A smaller stack (${n} technologies) to learn`); }
-      if (n >= 4) cautions.push(`${n} technologies to learn — plan extra time`);
-      if (advanced) cautions.push("Uses an advanced technology (deep learning or blockchain)");
+    const hay = `${p.title} ${p.abstract ?? ""} ${p.technologies.join(" ")} ${p.themes.join(" ")}`.toLowerCase();
+    for (const t of technologies) {
+      const k = t.toLowerCase();
+      if (p.technologies.some((x) => x.toLowerCase().includes(k)) || new RegExp(`\\b${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(hay)) { score += 15; reasons.push(`Uses ${t}, which you selected`); }
     }
-    if (a.experience === "confident") {
-      if (advanced || n >= 4) { score += 2; reasons.push(advanced ? "Uses an advanced technology for a stretch challenge" : `A richer stack (${n} technologies) for a stretch challenge`); }
-    }
-    if (p.hardware && a.build !== "hardware" && !HW_BRANCHES.includes(a.branch)) cautions.push("Needs physical components");
-
-    return { p, score, reasons, cautions };
-  })
-    .filter((m) => m.score > 0 && m.reasons.length)
-    .sort((x, y) => y.score - x.score || x.p.order - y.p.order);
+    const matched = words.filter((w) => hay.includes(w)).slice(0, 3);
+    if (matched.length) { score += matched.length * 10; reasons.push(`Matches your requirements: ${matched.join(", ")}`); }
+    if (p.kind === "detailed") { score += 8; reasons.push("Full project details and deliverables available"); }
+    if (electronics && hw && HARDWARE_DOMAINS.includes(p.domain)) { score += 5; reasons.push("Suits an electronics/electrical branch"); }
+    if (score > 0) out.push({ ...p, score, reasons });
+  }
+  return out.sort((a, b) => b.score - a.score || a.order - b.order).slice(0, limit);
 }
-
-/** Map interests to Idea Lab categories for "more ideas" links. */
-export const INTEREST_TOPIC_CATEGORIES: Record<string, string[]> = {
-  android: ["Android"],
-  "ai-ml": ["AI & Machine Learning", "Data Science", "Computer Vision"],
-  web: ["Web Development"],
-  iot: ["IoT", "Arduino", "Raspberry Pi", "Robotics"],
-  python: ["Python"],
-  blockchain: ["Cybersecurity"],
-};

@@ -66,16 +66,12 @@ export function ArrowLink({ href, children, dark }: { href: string; children: Re
 export function PageHero({ eyebrow, title, lead, children }: { eyebrow?: string; title: React.ReactNode; lead?: string; children?: React.ReactNode }) {
   return (
     <header className="relative isolate">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 -z-10 h-[34rem] overflow-hidden">
-        <div className="aurora aurora-a left-[-6%] top-10 h-80 w-80 bg-[#7b3fe4]/35" />
-        <div className="aurora aurora-b right-[4%] top-0 h-72 w-96 bg-[#22c7e8]/30" />
-        <div className="aurora aurora-c left-[40%] top-40 h-64 w-72 bg-[#ff6a63]/22" />
-      </div>
-      <div className="container-x pb-10 pt-8 md:pb-14 md:pt-12">
-        {eyebrow && <p className="glass-light t-meta mb-5 inline-flex !rounded-full px-3.5 py-1.5 font-medium text-violet-ink">{eyebrow}</p>}
-        <h1 className="t-h1 max-w-4xl">{title}</h1>
-        {lead && <p className="t-lead mt-5">{lead}</p>}
+      <div className="container-x pb-10 pt-10 md:pb-14 md:pt-16">
+        {eyebrow && <p className="t-kicker enter mb-6 text-muted">{eyebrow}</p>}
+        <h1 className="t-h1 enter enter-1 max-w-4xl">{title}</h1>
+        {lead && <p className="t-lead enter enter-2 mt-6">{lead}</p>}
         {children}
+        <div aria-hidden className="rule mt-10 md:mt-14" />
       </div>
     </header>
   );

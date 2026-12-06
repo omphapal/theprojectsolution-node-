@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { abs, SERVICES } from "@/lib/site";
 import { listArticles } from "@/lib/api/services";
-import { getCatalogue } from "@/lib/projects-data";
+import { getProjectIndex } from "@/lib/projects-data";
 import { TECH } from "@/lib/tech";
 import { GUIDES } from "@/lib/guides";
 import type { Article } from "@/lib/api/types";
@@ -21,21 +21,26 @@ async function allArticles(): Promise<Article[]> {
   return rows;
 }
 
-/** Published content only: the project catalogue, static guides/technologies and published articles. */
+/**
+ * Published content only: the project catalogue, static guides/technologies and published articles.
+ * lastModified is given only where a real edit date exists (articles). Stamping every URL with "now" on each request
+ * told search engines that every page changed constantly, which makes them ignore the field; omitting it is accurate.
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [{ items }, articles] = await Promise.all([getCatalogue(), allArticles()]);
-  const now = new Date();
+  const [items, articles] = await Promise.all([getProjectIndex(), allArticles()]);
   const statics: [string, number][] = [
-    ["/", 1], ["/projects", 0.9], ["/finder", 0.8], ["/project-topics", 0.7], ["/technologies", 0.7], ["/learn", 0.7],
+    ["/", 1], ["/projects", 0.9], ["/finder", 0.8], ["/technologies", 0.7], ["/learn", 0.7],
     ["/checklist", 0.5], ["/services", 0.6], ["/about", 0.5], ["/contact", 0.6], ["/custom-project", 0.5], ["/faq", 0.4],
     ["/knowledge", 0.4], ["/privacy-policy", 0.2], ["/terms", 0.2], ["/cookie-policy", 0.2],
   ];
   return [
-    ...statics.map(([p, priority]) => ({ url: abs(p), lastModified: now, priority })),
-    ...items.map((p) => ({ url: abs(`/projects/${p.slug}`), lastModified: p.updatedAt ? new Date(p.updatedAt) : now, priority: 0.8 })),
-    ...TECH.map((t) => ({ url: abs(`/technologies/${t.slug}`), lastModified: now, priority: 0.6 })),
-    ...GUIDES.map((g) => ({ url: abs(`/learn/${g.slug}`), lastModified: now, priority: 0.6 })),
-    ...SERVICES.map((s) => ({ url: abs(`/services/${s.slug}`), lastModified: now, priority: 0.5 })),
-    ...articles.map((a) => ({ url: abs(`/articles/${a.slug}`), lastModified: a.updatedAt ? new Date(a.updatedAt) : now, priority: 0.5 })),
+    ...statics.map(([p, priority]) => ({ url: abs(p), priority })),
+    // Project pages are public teasers (title + one-line summary); the lists and details stay locked.
+    // Topic-only ideas are noindex until enriched, so only detailed projects are listed.
+    ...items.filter((p) => p.kind === "detailed").map((p) => ({ url: abs(`/projects/${p.slug}`), priority: p.domain === "iot" ? 0.85 : 0.8 })),
+    ...TECH.map((t) => ({ url: abs(`/technologies/${t.slug}`), priority: 0.6 })),
+    ...GUIDES.map((g) => ({ url: abs(`/learn/${g.slug}`), priority: 0.6 })),
+    ...SERVICES.map((s) => ({ url: abs(`/services/${s.slug}`), priority: 0.5 })),
+    ...articles.map((a) => ({ url: abs(`/articles/${a.slug}`), ...(a.updatedAt ? { lastModified: new Date(a.updatedAt) } : {}), priority: 0.5 })),
   ];
 }

@@ -1,85 +1,89 @@
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowUpRight, Cpu, Smartphone, Brain, Globe, Terminal, Link2 } from "lucide-react";
-import topicIndex from "@/data/project-topics.json";
+import { ArrowUpRight, ArrowRight, Radio } from "lucide-react";
 import Hero from "@/components/home/Hero";
 import LabGallery, { type GalleryItem } from "@/components/home/LabGallery";
 import Journey, { type JourneyStep } from "@/components/home/Journey";
-import ProjectCard from "@/components/projects/ProjectCard";
+import Showcase from "@/components/home/Showcase";
+import GatedProjects from "@/components/access/GatedProjects";
+import ProjectVisual from "@/components/projects/ProjectVisual";
 import FaqList from "@/components/ui/Faq";
 import { JsonLd } from "@/components/ui/Bits";
 import { WhatsAppCTA } from "@/components/whatsapp/WhatsApp";
-import { getCatalogue } from "@/lib/projects-data";
-import { TRACKS, toDiscovery } from "@/lib/catalogue";
+import { getCatalogueProject, getCatalogueShape, getCounts } from "@/lib/projects-data";
+import { THEMES, TRACKS, countScope, previewsFor, profileOf, themeName, trackOf } from "@/lib/catalogue";
 import { GROUPS, TECH } from "@/lib/tech";
 import { GUIDES, STAGES } from "@/lib/guides";
 import { BRANCHES } from "@/lib/site";
-import { PHOTOS, TRACK_PHOTOS } from "@/data/photos";
-import { LEVELS } from "@/lib/finder";
-import { listFaqs, listTestimonials } from "@/lib/api/services";
+import { getSiteContent, listFaqs, listTestimonials } from "@/lib/api/services";
+import { Promotions, safeHref } from "@/components/site/SiteContent";
 import { faqJsonLd, meta } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const metadata = meta({
   title: "Final-Year Projects, Ideas & Technology Explorer",
-  description: "Explore final-year engineering projects in Android, Python, Web, AI/ML, IoT and Blockchain. Find a project that fits your branch, learn the technology and chat with us on WhatsApp.",
+  description: "IoT & embedded, robotics, AI/ML, Android, Python and Web final-year projects. Explore 680+ projects and ideas, customize one for your college and chat with us on WhatsApp.",
   path: "/",
 });
 
-const FEATURED = ["women-safety-app-live-location", "smart-irrigation-system-esp32", "face-recognition-attendance-system", "heart-disease-prediction-ml", "blockchain-certificate-verification", "ecommerce-website-mern"];
-const TRACK_ICON: Record<string, React.ReactNode> = {
-  android: <Smartphone size={22} aria-hidden />, python: <Terminal size={22} aria-hidden />, web: <Globe size={22} aria-hidden />,
-  "ai-ml": <Brain size={22} aria-hidden />, iot: <Cpu size={22} aria-hidden />, blockchain: <Link2 size={22} aria-hidden />,
-};
+const FEATURED = ["smart-irrigation-system-esp32", "women-safety-app-live-location", "face-recognition-attendance-system", "heart-disease-prediction-ml", "blockchain-certificate-verification", "ecommerce-website-mern"];
+/** IoT showcase: the three detailed IoT builds, then ideas chosen to show the breadth of themes. */
+const IOT_SHOWCASE = ["smart-irrigation-system-esp32", "iot-home-automation", "iot-smart-parking-system"];
+const IOT_THEMES = ["smart-agriculture", "smart-home", "health-monitoring", "personal-safety", "environmental", "robotics", "industrial", "smart-energy", "smart-campus", "security", "vehicle", "disaster"];
 const GALLERY: GalleryItem[] = [
-  { photo: "robot-arm", title: "Robotic hand with servo motors", text: "Servos, a microcontroller and careful wiring — the core of a robotics build.", href: "/technologies/arduino", cta: "Learn Arduino", accent: "linear-gradient(90deg,#ff6a63,#f2508f)" },
-  { photo: "line-follower", title: "Line-following robot", text: "IR sensors read the track while firmware steers the motors.", href: "/technologies/sensors", cta: "Sensors & actuators", accent: "linear-gradient(90deg,#22c7e8,#0f9d7a)" },
-  { photo: "drone-prototype", title: "Quadcopter prototype", text: "Frames, motors and a flight controller — a serious hardware challenge.", href: "/project-topics?q=drone", cta: "6 drone topic ideas", accent: "linear-gradient(90deg,#f5c04e,#ff8a3d)" },
-  { photo: "arduino-dht11", title: "Arduino with a DHT11 sensor", text: "Read temperature and humidity, then push it to an app or dashboard.", href: "/projects?track=iot", cta: "IoT projects", accent: "linear-gradient(90deg,#22c7e8,#3b6cff)" },
-  { photo: "raspberry-pi-lights", title: "Raspberry Pi", text: "A tiny Linux computer for vision, automation and edge AI.", href: "/technologies/raspberry-pi", cta: "Learn Raspberry Pi", accent: "linear-gradient(90deg,#f2508f,#7b3fe4)" },
-  { photo: "home-lab", title: "An electronics workbench", text: "Tools, parts and a laptop — set up once, build all year.", href: "/learn/set-up-your-environment", cta: "Environment setup guide", accent: "linear-gradient(90deg,#7b3fe4,#3b6cff)" },
-  { photo: "code-monitor", title: "The code behind it", text: "Python, Java and JavaScript power the software side of every project.", href: "/technologies", cta: "Technology explorer", accent: "linear-gradient(90deg,#3b6cff,#22c7e8)" },
+  { photo: "robot-arm", track: "robotics", title: "Robotic hand with servo motors", text: "Servos, a microcontroller and careful wiring — the core of a robotics build.", learn: { href: "/technologies/arduino", label: "Learn Arduino" } },
+  { photo: "arduino-dht11", track: "iot", title: "Arduino with a DHT11 sensor", text: "Read temperature and humidity, then push it to an app or dashboard.", learn: { href: "/technologies/sensors", label: "Sensors guide" } },
+  { photo: "raspberry-pi-lights", track: "embedded", title: "Raspberry Pi", text: "A tiny Linux computer for vision, automation and edge AI.", learn: { href: "/technologies/raspberry-pi", label: "Learn Raspberry Pi" } },
+  { photo: "line-follower", track: "robotics", title: "Line-following robot", text: "IR sensors read the track while firmware steers the motors." },
+  { photo: "drone-prototype", track: "robotics", title: "Quadcopter prototype", text: "Frames, motors and a flight controller — a serious hardware challenge." },
+  { photo: "home-lab", track: "embedded", title: "An electronics workbench", text: "Tools, parts and a laptop — set up once, build all year.", learn: { href: "/learn/set-up-your-environment", label: "Setup guide" } },
+  { photo: "code-monitor", track: "ai-ml", title: "The code behind it", text: "Python, Java and JavaScript power the software side of every project.", learn: { href: "/technologies", label: "Technology explorer" } },
 ];
 const JOURNEY: JourneyStep[] = [
-  { title: "Pick or request a topic", text: "Choose from the catalogue, use the Project Finder, or share your own idea.", photo: "college-lab", color: "#ff6a63" },
-  { title: "Review the demo & customise", text: "See how it works and agree the changes your college or guide expects.", photo: "phone-hand-2", color: "#f2508f" },
-  { title: "Set up on your laptop", text: "Get the source code — and models where used — running on your own machine.", photo: "coding-laptop", color: "#7b3fe4" },
-  { title: "Black book, synopsis & PPT", text: "Report and presentation prepared to your university format.", photo: "code-monitor", color: "#3b6cff" },
-  { title: "Viva & guide revisions", text: "Preparation for your viva, plus the changes your guide asks for.", photo: "college-lab-2", color: "#22c7e8" },
+  { title: "Pick or request a topic", text: "Choose from the catalogue, customize a project to your college, or share your own idea.", art: "discovery" },
+  { title: "Review the demo & customise", text: "See how it works and agree the changes your college or guide expects.", photo: "phone-hand-2" },
+  { title: "Set up on your laptop", text: "Get the source code — and models where used — running on your own machine.", photo: "coding-laptop" },
+  { title: "Black book, synopsis & PPT", text: "Report and presentation prepared to your university format.", photo: "code-monitor" },
+  { title: "Viva Preparation & Guide Revisions", text: "Preparation for your viva, plus the changes your guide asks for.", art: "viva" },
 ];
-const GROUP_GLOW: Record<string, string> = { Languages: "#3b6cff", Mobile: "#ff6a63", Web: "#22c7e8", "AI & Data": "#7b3fe4", "Hardware & IoT": "#0f9d7a", Databases: "#f5a623", Blockchain: "#4b3fd6" };
 
 export default async function Home() {
-  const [{ items }, faqR, testiR] = await Promise.all([getCatalogue(), listFaqs(), listTestimonials()]);
-  const d = toDiscovery(items);
-  const featured = FEATURED.map((s) => d.find((p) => p.slug === s)).filter((p): p is NonNullable<typeof p> => !!p);
+  // The catalogue is locked: the server renders real counts and art from records that carry no names.
+  // Project lists on this page are named only in a browser whose visitor has submitted the short form.
+  const [{ items }, { project: flagship }, faqR, testiR, site] = await Promise.all([getCatalogueShape(), getCatalogueProject("smart-irrigation-system-esp32"), listFaqs(), listTestimonials(), getSiteContent()]);
+  const st = site.settings;
+  const cta = (label?: string, url?: string) => (label && safeHref(url) ? { label, url: safeHref(url)! } : undefined);
+  const heroCopy = { eyebrow: st.heroEyebrow, title: st.heroTitle, lead: st.heroLead, primary: cta(st.primaryCtaLabel, st.primaryCtaUrl), secondary: cta(st.secondaryCtaLabel, st.secondaryCtaUrl) };
+  const counts = await getCounts(items);
+  const iotScope = { track: ["iot", "embedded"] };
+  const iotCount = (counts.domains.iot ?? 0) + (counts.domains.embedded ?? 0);
   const faqs = faqR.ok ? faqR.data : [];
   const testimonials = testiR.ok ? testiR.data : [];
-  const preview = d.find((p) => p.slug === "smart-irrigation-system-esp32") ?? d[0];
-  const tracks = Object.values(TRACKS).filter((t) => d.some((p) => p.track === t.key));
-  const techCount = (slug: string) => d.filter((p) => p.techSlugs.includes(slug)).length;
-  const sampleTopics = topicIndex.filter((_, i) => i % 23 === 0).slice(0, 26);
+  const tracks = Object.values(TRACKS).filter((t) => (counts.domains[t.key] ?? 0) > 0);
+  const techCount = (slug: string) => countScope(items, { tech: slug }).total;
+  const ideaThemes = countScope(items, { kind: "topic" }).themes;
+  const themeRows = [THEMES.slice(0, 6), THEMES.slice(6)];
 
   return (
     <>
-      <Hero preview={{ slug: preview.slug, title: preview.title, category: preview.category, technologies: preview.technologies, features: preview.features, color: TRACKS[preview.track].color }} />
+      <Hero preview={flagship ? { slug: flagship.slug, title: flagship.title, category: flagship.category, technologies: flagship.technologies, points: [flagship.abstract ?? "", ...flagship.themes.map(themeName)].filter(Boolean), color: trackOf(flagship.domain).color } : undefined}
+        stats={{ projects: counts.total - counts.ideas, tracks: tracks.length, topics: counts.ideas, guides: GUIDES.length, iot: iotCount }} copy={heroCopy} />
 
       {/* DISCOVERY BAND — overlaps the hero */}
-      <section id="discover" aria-labelledby="discover-h" className="container-x relative z-20 -mt-14 scroll-mt-28">
-        <div className="glass-light p-5 sm:p-7" data-spotlight>
+      <section id="discover" aria-labelledby="discover-h" className="container-x relative z-20 mt-10 scroll-mt-28">
+        <div className="card p-5 sm:p-7">
           <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
               <h2 id="discover-h" className="font-display text-xl font-bold sm:text-2xl">Jump straight to what fits you</h2>
-              <p className="mt-1 text-sm text-ink-2">{items.length} projects · {tracks.length} tracks · software and hardware</p>
+              <p className="mt-1 text-sm text-ink-2">{counts.total} projects and ideas · {tracks.length} domains · software and hardware</p>
             </div>
-            <Link href="/finder" className="btn btn-primary">Not sure? Take the 1-minute Finder</Link>
+            <Link href="/custom-project" className="btn btn-primary">Customize My Project</Link>
           </div>
           <div className="relative z-10 mt-5 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
             <div>
-              <p className="t-meta mb-2 text-muted">By track</p>
+              <p className="t-meta mb-2 text-muted">By domain</p>
               <ul className="flex flex-wrap gap-2">
                 {tracks.map((t) => (
-                  <li key={t.key}><Link href={`/projects?track=${t.key}`} className="chip !bg-white"><span className="h-2.5 w-2.5 rounded-full" style={{ background: t.color }} aria-hidden />{t.label}<span className="t-meta text-muted">{d.filter((p) => p.track === t.key).length}</span></Link></li>
+                  <li key={t.key}><Link href={`/projects?track=${t.key}`} className="chip !bg-white"><span className="h-2.5 w-2.5 rounded-full" style={{ background: t.color }} aria-hidden />{t.label}<span className="t-meta text-muted">{counts.domains[t.key]}</span></Link></li>
                 ))}
               </ul>
             </div>
@@ -95,79 +99,112 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* IOT & EMBEDDED — the catalogue's lead domain */}
+      <section aria-labelledby="iot-h" className="container-x section">
+        <div className="stage grain on-dark relative isolate overflow-hidden rounded-[32px] p-6 sm:p-10 lg:p-14">
+          <div className="relative z-10 grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <div className="min-w-0">
+              <p className="t-kicker text-white/60"><Radio size={14} className="mr-1 inline" aria-hidden />IoT &amp; Embedded Systems</p>
+              <h2 id="iot-h" className="t-h2 mt-4">Explore IoT &amp; Embedded Projects <span className="em">you can wire, code and demo.</span></h2>
+              <p className="mt-5 max-w-md text-white/70">{iotCount} IoT and embedded projects and ideas — ESP32, Arduino, Raspberry Pi, NodeMCU, GSM/GPS, RFID and sensors — plus {counts.domains.robotics ?? 0} robotics builds.</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href="/projects?track=iot&track=embedded" className="btn btn-primary">Browse {iotCount} IoT projects <ArrowRight size={17} aria-hidden /></Link>
+                <Link href="/finder?domain=iot" className="btn btn-glass">Find my IoT project</Link>
+              </div>
+              <ul className="mt-10 grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="IoT themes">
+                {IOT_THEMES.map((th) => (
+                  <li key={th} className="min-w-0">
+                    <Link href={`/projects?track=iot&track=embedded&theme=${th}`} className="group flex min-h-14 items-center justify-between gap-2 rounded-2xl border border-white/12 bg-white/[.04] px-3.5 py-2 transition-colors hover:border-white/60 hover:bg-white/[.08]">
+                      <span className="min-w-0 text-[0.92rem] font-medium leading-tight [overflow-wrap:anywhere]">{THEMES.find((t) => t.slug === th)?.name}</span>
+                      <span className="t-num shrink-0 text-lg text-ember-light">{counts.iotThemes[th] ?? 0}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="min-w-0">
+              <GatedProjects layout="dark" count={iotCount} label="IoT & Embedded projects" domain="iot" previews={previewsFor(items, iotScope, 4)}
+                slugs={IOT_SHOWCASE} scope={{ ...iotScope, kind: "topic" }} limit={6} />
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* FEATURED BENTO */}
       <section aria-labelledby="featured-h" className="container-x section">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="t-kicker text-violet-ink">Featured projects</p>
+            <p className="t-kicker text-muted">Featured projects</p>
             <h2 id="featured-h" className="t-h2 mt-3">Projects you can <span className="text-grad-brand">build, explain and present.</span></h2>
           </div>
-          <Link href="/projects" className="btn btn-ghost">See all {items.length} projects <ArrowUpRight size={17} aria-hidden /></Link>
+          <Link href="/projects" className="btn btn-ghost">See all {counts.total} projects <ArrowUpRight size={17} aria-hidden /></Link>
         </div>
-        <ul className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12">
-          {featured.map((p, i) => (
-            <li key={p.slug} className={i === 0 ? "md:col-span-2 lg:col-span-7 lg:row-span-2" : i === 1 ? "lg:col-span-5" : i === 2 ? "lg:col-span-5" : "lg:col-span-4"}>
-              {i === 0 ? <ProjectCard p={p} variant="feature" priority /> : i < 3 ? <ProjectCard p={p} variant="split" /> : <ProjectCard p={p} />}
-            </li>
-          ))}
-        </ul>
+        <div className="mt-12">
+          <GatedProjects layout="bento" count={counts.total} label="projects and ideas" previews={previewsFor(items, {}, 6)} slugs={FEATURED} limit={6} />
+        </div>
       </section>
 
-      {/* TRACK TILES */}
-      <section aria-labelledby="tracks-h" className="container-x pb-24">
-        <div className="max-w-2xl">
-          <p className="t-kicker text-violet-ink">Choose your playground</p>
-          <h2 id="tracks-h" className="t-h2 mt-3">Six tracks. <span className="text-grad">Pick the one that excites you.</span></h2>
+      {/* TRACK INDEX — editorial list; a graded photo follows the hovered row */}
+      <section aria-labelledby="tracks-h" className="container-x pb-28">
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] lg:items-end">
+          <div>
+            <p className="t-kicker text-muted">Tracks</p>
+            <h2 id="tracks-h" className="t-h2 mt-4">{tracks.length} domains. <span className="em">Pick the one that excites you.</span></h2>
+          </div>
+          <p className="t-lead lg:justify-self-end">Every domain lists real catalogue projects and ideas, the technologies they name and whether they need hardware — so you can compare before you commit.</p>
         </div>
-        <ul className="mt-12 grid auto-rows-[15rem] gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-14 border-t border-line-strong">
           {tracks.map((t, i) => {
-            const list = d.filter((p) => p.track === t.key);
-            const ph = PHOTOS[TRACK_PHOTOS[t.key][0]];
-            const big = i === 0 || i === 3;
+            const c = countScope(items, { track: [t.key] });
+            const lead = previewsFor(items, { track: [t.key] }, 1)[0];
             return (
-              <li key={t.key} className={big ? "lg:col-span-2" : ""}>
-                <Link href={`/projects?track=${t.key}`} className="group relative isolate flex h-full flex-col justify-between overflow-hidden rounded-[28px] p-6 text-white" data-spotlight data-tilt="5" style={{ background: t.grad }}>
-                  <Image src={ph.src} alt="" fill sizes="(min-width:1024px) 50vw, 100vw" className="-z-10 object-cover opacity-30 mix-blend-luminosity transition-[opacity,transform] duration-700 group-hover:scale-110 group-hover:opacity-45" />
-                  <div className="flex items-start justify-between">
-                    <span className="glass grid h-12 w-12 place-items-center !rounded-2xl">{TRACK_ICON[t.key]}</span>
-                    <span className="glass t-meta !rounded-full px-3 py-1">{list.length} projects</span>
-                  </div>
-                  <div>
-                    <h3 className="font-display text-3xl font-bold tracking-tight">{t.label}</h3>
-                    <p className="mt-1 line-clamp-1 text-sm text-white/90 transition-all duration-500 group-hover:line-clamp-none">{list.map((p) => p.title).join(" · ")}</p>
-                  </div>
+              <li key={t.key}>
+                <Link href={`/projects?track=${t.key}`} className="group relative grid grid-cols-[2.5rem_1fr_auto] items-center gap-x-4 gap-y-1 border-b border-line-strong py-6 transition-colors sm:grid-cols-[4rem_minmax(0,1fr)_minmax(0,1.2fr)_auto] sm:py-8">
+                  <span className="t-num col-start-1 row-start-1 text-xl text-muted transition-colors group-hover:text-violet sm:text-2xl">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="col-start-2 row-start-1 flex min-w-0 items-center gap-3">
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.color }} aria-hidden />
+                    <span className="text-[clamp(1.5rem,3.2vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.04em] [overflow-wrap:anywhere] transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-x-2">{t.label}</span>
+                  </span>
+                  <span className="col-start-2 line-clamp-2 text-sm text-muted sm:col-start-3 sm:row-start-1 sm:pr-8">{[c.total - c.ideas ? `${c.total - c.ideas} full projects` : "", c.ideas ? `${c.ideas} project ideas` : ""].filter(Boolean).join(" · ")}{profileOf({ technologies: [], domain: t.key }).hardware ? " · hardware + software" : ""}</span>
+                  <span className="col-start-3 row-start-1 flex items-center gap-3 sm:col-start-4">
+                    <span className="t-meta hidden text-muted sm:inline">{c.total}</span>
+                    <span className="grid h-10 w-10 place-items-center rounded-full border border-line-strong transition-colors group-hover:border-violet group-hover:bg-violet group-hover:text-white"><ArrowUpRight size={16} aria-hidden /></span>
+                  </span>
+                  <span aria-hidden className="photo-frame pointer-events-none absolute right-24 top-1/2 z-10 hidden h-40 w-56 -translate-y-1/2 rotate-[-3deg] scale-90 opacity-0 shadow-[0_30px_60px_-30px_rgba(25,19,31,.6)] transition-[opacity,transform] duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:rotate-0 group-hover:scale-100 group-hover:opacity-100 xl:block">
+                    {lead && <ProjectVisual slug={`track-${t.key}`} domain={lead.domain} visual={lead.visual} />}
+                  </span>
                 </Link>
               </li>
             );
           })}
-        </ul>
+        </ol>
       </section>
 
-      <LabGallery items={GALLERY} />
+      <LabGallery items={GALLERY} counts={counts.domains} />
 
-      {/* TECHNOLOGY MESH */}
-      <section aria-labelledby="tech-h" className="relative overflow-hidden section">
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(40rem_28rem_at_15%_20%,rgba(123,63,228,.18),transparent_60%),radial-gradient(36rem_26rem_at_85%_30%,rgba(34,199,232,.18),transparent_60%),radial-gradient(30rem_22rem_at_50%_100%,rgba(255,106,99,.14),transparent_60%)]" />
+      {/* TECHNOLOGY EXPLORER — a quiet index of the stack */}
+      <section aria-labelledby="tech-h" className="section">
         <div className="container-x">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
-              <p className="t-kicker text-violet-ink">Technology explorer</p>
-              <h2 id="tech-h" className="t-h2 mt-3">Learn the stack <span className="text-grad-brand">before you pick the project.</span></h2>
-              <p className="t-lead mt-4">What it is, what to install, what examiners ask — and which projects use it.</p>
+              <p className="t-kicker text-muted">Technology explorer</p>
+              <h2 id="tech-h" className="t-h2 mt-4">Learn the stack <span className="em">before you pick the project.</span></h2>
+              <p className="t-lead mt-5">What it is, what to install, what examiners ask — and which projects use it.</p>
             </div>
-            <Link href="/technologies" className="btn btn-ink">All {TECH.length} technologies</Link>
+            <Link href="/technologies" className="btn btn-ghost">All {TECH.length} technologies <ArrowRight size={17} aria-hidden /></Link>
           </div>
-          <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-14 grid border-l border-t border-line sm:grid-cols-2 lg:grid-cols-4">
             {GROUPS.map((g) => (
-              <div key={g} className="glass-light p-5" data-spotlight>
-                <p className="relative z-10 t-meta flex items-center gap-2 text-ink-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: GROUP_GLOW[g], boxShadow: `0 0 14px ${GROUP_GLOW[g]}` }} aria-hidden />{g}</p>
-                <ul className="relative z-10 mt-3 flex flex-wrap gap-2">
+              <div key={g} className="border-b border-r border-line p-6">
+                <p className="t-meta text-muted">{g}</p>
+                <ul className="mt-4 space-y-0.5">
                   {TECH.filter((t) => t.group === g).map((t) => {
                     const n = techCount(t.slug);
                     return (
                       <li key={t.slug}>
-                        <Link href={`/technologies/${t.slug}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-3.5 font-semibold transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-12px_var(--glow)]" style={{ ["--glow" as string]: GROUP_GLOW[g] }}>
-                          {t.name}{n > 0 && <span className="t-meta rounded-md px-1.5 py-0.5 text-white" style={{ background: GROUP_GLOW[g] }}>{n}</span>}
+                        <Link href={`/technologies/${t.slug}`} className="group flex min-h-10 items-center justify-between gap-3 py-1 font-medium">
+                          <span className="transition-colors group-hover:text-violet">{t.name}</span>
+                          {n > 0 && <span className="t-meta text-muted" title={`${n} catalogue project${n === 1 ? "" : "s"}`}>{n}</span>}
                         </Link>
                       </li>
                     );
@@ -175,27 +212,28 @@ export default async function Home() {
                 </ul>
               </div>
             ))}
+            <div className="flex flex-col justify-end border-b border-r border-line bg-paper-2/60 p-6">
+              <p className="text-sm text-muted">Numbers show how many catalogue projects list each technology.</p>
+            </div>
           </div>
-          <p className="mt-5 text-sm text-muted">Numbers show how many catalogue projects list each technology.</p>
         </div>
       </section>
 
-      {/* FINDER TEASER */}
+      {/* CUSTOMIZE TEASER — dark stage, glass question card */}
       <section aria-labelledby="finder-h" className="container-x">
-        <div className="relative isolate overflow-hidden rounded-[36px] p-6 text-white sm:p-10 lg:p-14" style={{ background: "var(--grad-sunrise)" }}>
-          <div aria-hidden className="aurora aurora-b right-[-10%] top-[-30%] h-[26rem] w-[26rem] bg-[#3b6cff]/60" />
-          <div className="relative grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
-            <div>
-              <p className="t-kicker text-white/85">Project Finder</p>
-              <h2 id="finder-h" className="t-h2 mt-3">Six questions. One minute. Projects that actually fit you.</h2>
-              <p className="mt-4 max-w-md text-white/90">Tell us your course, branch and what you enjoy. Every match explains why it fits — no guesswork, no paid placement.</p>
+        <div className="stage grain on-dark relative isolate overflow-hidden rounded-[32px] p-6 sm:p-10 lg:p-16">
+          <div className="relative z-10 grid gap-12 lg:grid-cols-[1fr_1fr] lg:items-center">
+            <div className="min-w-0">
+              <p className="t-kicker text-white/60">Unlock Projects</p>
+              <h2 id="finder-h" className="t-h2 mt-4">Tell us your requirements. <span className="em">We match — or build — the project.</span></h2>
+              <p className="mt-5 max-w-md text-white/70">Domain, course, hardware or software, deadline and college rules. Recommendations come from our real catalogue and explain why each one fits.</p>
             </div>
-            <div className="glass p-5 sm:p-7" data-spotlight>
-              <p className="relative z-10 t-meta text-white/80">Question 1 of 6</p>
-              <p className="relative z-10 mt-1 font-display text-2xl font-bold">Which project are you working on?</p>
-              <ul className="relative z-10 mt-5 grid gap-2.5 sm:grid-cols-2">
-                {LEVELS.map((l) => (
-                  <li key={l.v}><Link href={`/finder?level=${l.v}`} className="flex min-h-14 items-center rounded-2xl border border-white/30 bg-white/10 px-4 font-semibold transition-colors hover:bg-white hover:text-ink">{l.label}</Link></li>
+            <div className="glass min-w-0 p-5 sm:p-7" data-spotlight>
+              <p className="relative z-10 t-meta text-white/55">Step 1 of 7</p>
+              <p className="relative z-10 mt-2 text-2xl font-medium tracking-tight">Which domain is your project in?</p>
+              <ul className="relative z-10 mt-6 grid gap-2 sm:grid-cols-2">
+                {["iot", "robotics", "ai-ml", "android", "python", "web"].map((k) => (
+                  <li key={k} className="min-w-0"><Link href={`/finder?domain=${k}`} className="group flex min-h-14 items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/[.04] px-4 font-medium transition-colors hover:border-white hover:bg-white hover:text-ink"><span className="min-w-0 [overflow-wrap:anywhere]">{TRACKS[k].label}{k === "iot" && <span className="t-meta ml-2 text-ember-light group-hover:text-ember-ink">Recommended</span>}</span><ArrowRight size={16} className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden /></Link></li>
                 ))}
               </ul>
             </div>
@@ -205,23 +243,35 @@ export default async function Home() {
 
       <Journey steps={JOURNEY} />
 
-      {/* LEARNING BENTO */}
-      <section aria-labelledby="learn-h" className="container-x pb-24">
+      <Showcase id="topic-h" art="discovery" step="Step 01 · Pick or request a topic"
+        title={<>Pick or request <span className="em">a topic</span></>}
+        text="Choose from the catalogue, customize a project to your college, or share your own idea."
+        points={[`Browse ${counts.total} catalogue projects and ideas across ${tracks.length} domains, IoT first`, "Customize scope, hardware and deliverables to your college guidelines", "Have your own idea? Share it and we plan it with you"]}
+        primary={{ label: "Customize My Project", href: "/custom-project" }} secondary={{ label: "Explore projects", href: "/projects" }} />
+
+      <Showcase id="viva-h" art="viva" flip step="Step 05 · Viva Preparation & Guide Revisions"
+        title={<>Viva Preparation &amp; <span className="em">Guide Revisions</span></>}
+        text="Walk into your viva knowing your project inside out: the questions examiners ask, a presentation that tells the story, and the changes your guide requests."
+        points={["Viva questions matched to your project’s technology stack", "Slides and report prepared to your university format", "Changes your guide asks for, discussed and made with you"]}
+        primary={{ label: "Read the viva guide", href: "/learn/viva-preparation" }} secondary={{ label: "Project checklist", href: "/checklist" }} />
+
+      {/* LEARNING HUB — four stages as editorial columns */}
+      <section aria-labelledby="learn-h" className="container-x pb-28">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="t-kicker text-violet-ink">Learning Hub</p>
-            <h2 id="learn-h" className="t-h2 mt-3">Guides for every stage — <span className="text-grad">free.</span></h2>
+            <p className="t-kicker text-muted">Learning Hub</p>
+            <h2 id="learn-h" className="t-h2 mt-4">Guides for every stage — <span className="em">free.</span></h2>
           </div>
           <Link href="/checklist" className="btn btn-ghost">Track progress with the checklist</Link>
         </div>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-14 grid gap-px overflow-hidden rounded-[24px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           {STAGES.map((s, i) => (
-            <div key={s.key} className={`relative overflow-hidden rounded-[28px] p-6 ${["bg-violet-soft", "bg-saffron-soft", "bg-cobalt-soft", "bg-coral-soft"][i]}`}>
-              <p className="t-meta text-ink-2">Stage {i + 1}</p>
-              <h3 className="t-h3 mt-1">{s.label}</h3>
-              <ul className="mt-4 space-y-1">
+            <div key={s.key} className={`p-6 ${i === 3 ? "bg-violet-soft" : "bg-card"}`}>
+              <p className="flex items-baseline justify-between"><span className="t-meta text-muted">Stage</span><span className="t-num text-4xl text-violet">{i + 1}</span></p>
+              <h3 className="t-h3 mt-6">{s.label}</h3>
+              <ul className="mt-4 divide-y divide-line border-t border-line">
                 {GUIDES.filter((g) => g.stage === s.key).map((g) => (
-                  <li key={g.slug}><Link href={`/learn/${g.slug}`} className="flex min-h-11 items-start justify-between gap-3 rounded-xl bg-white/70 px-3 py-2.5 transition-colors hover:bg-white"><span className="font-medium leading-snug">{g.title.replace(/^How to /, "").replace(/^./, (c) => c.toUpperCase())}</span><span className="t-meta shrink-0 pt-0.5 text-muted">{g.minutes}m</span></Link></li>
+                  <li key={g.slug}><Link href={`/learn/${g.slug}`} className="group flex min-h-12 items-start justify-between gap-3 py-3"><span className="leading-snug transition-colors group-hover:text-violet">{g.title.replace(/^How to /, "").replace(/^./, (c) => c.toUpperCase())}</span><span className="t-meta shrink-0 pt-0.5 text-muted">{g.minutes} min</span></Link></li>
                 ))}
               </ul>
             </div>
@@ -233,20 +283,24 @@ export default async function Home() {
       <section aria-labelledby="ideas-h" className="overflow-hidden pb-24">
         <div className="container-x flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="t-kicker text-violet-ink">Idea Lab · {topicIndex.length} topic ideas</p>
-            <h2 id="ideas-h" className="t-h2 mt-3">Start from a real-world problem.</h2>
+            <p className="t-kicker text-muted">Idea Lab · {counts.ideas} project ideas</p>
+            <h2 id="ideas-h" className="t-h2 mt-4">Start from a <span className="em">real-world problem.</span></h2>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/project-topics" className="btn btn-ink">Open the Idea Lab</Link>
+            <Link href="/projects?kind=topic" className="btn btn-ink">Browse all ideas</Link>
             <WhatsAppCTA ctx={{ kind: "customise" }} label="Turn my idea into a project" variant="ghost" />
           </div>
         </div>
-        <div className="mt-10 space-y-3" aria-label="Sample topic ideas">
-          {[0, 1].map((row) => (
-            <div key={row} className="marquee overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
-              <ul className="marquee-track flex gap-3" style={{ animationDirection: row % 2 ? "reverse" : "normal", animationDuration: `${80 + row * 20}s` }}>
-                {[...sampleTopics.slice(row * 13, row * 13 + 13), ...sampleTopics.slice(row * 13, row * 13 + 13)].map((t, i) => (
-                  <li key={`${t.id}-${i}`} aria-hidden={i >= 13 ? true : undefined} className="glass-light shrink-0 !rounded-2xl px-4 py-3 text-[0.95rem] font-medium">{t.title.replace(/\.$/, "")}</li>
+        <div className="mt-10 space-y-3">
+          {themeRows.map((row, r) => (
+            <div key={r} className="marquee overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+              <ul className="marquee-track flex gap-3" aria-label={r === 0 ? "Idea themes" : undefined} style={{ animationDirection: r % 2 ? "reverse" : "normal", animationDuration: `${60 + r * 15}s` }}>
+                {[...row, ...row, ...row].map((th, i) => (
+                  <li key={`${th.slug}-${i}`} aria-hidden={i >= row.length ? true : undefined} className="shrink-0">
+                    <Link href={`/projects?kind=topic&theme=${th.slug}`} tabIndex={i >= row.length ? -1 : undefined} className="flex items-center gap-3 rounded-full border border-line-strong px-5 py-3 text-[0.95rem] transition-colors hover:border-ink">
+                      {th.name}<span className="t-num text-sm text-violet">{ideaThemes[th.slug] ?? 0}</span>
+                    </Link>
+                  </li>
                 ))}
               </ul>
             </div>
@@ -254,12 +308,14 @@ export default async function Home() {
         </div>
       </section>
 
+      <Promotions items={site.promotions} />
+
       {testimonials.length > 0 && (
         <section className="container-x pb-20" aria-labelledby="voices-heading">
           <h2 id="voices-heading" className="t-h2">From students who built with us.</h2>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {testimonials.slice(0, 3).map((t, i) => (
-              <figure key={t.id ?? i} className="glass-light p-6"><blockquote className="leading-relaxed">“{t.quote}”</blockquote><figcaption className="mt-4 text-sm text-muted">{t.name}{t.role ? `, ${t.role}` : ""}</figcaption></figure>
+              <figure key={t.id ?? i} className="card p-6"><blockquote className="leading-relaxed">“{t.quote}”</blockquote><figcaption className="mt-4 text-sm text-muted">{t.name}{t.role ? `, ${t.role}` : ""}</figcaption></figure>
             ))}
           </div>
         </section>

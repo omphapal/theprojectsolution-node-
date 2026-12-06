@@ -4,21 +4,21 @@ import { useEffect, useMemo, useRef, useState, useId } from "react";
 import { SlidersHorizontal, X, Search } from "lucide-react";
 import ProjectCard from "@/components/projects/ProjectCard";
 import CompareTray from "@/components/projects/CompareTray";
-import { TRACKS, type DiscoveryItem } from "@/lib/catalogue";
+import { THEMES, TRACKS, themeName, type DiscoveryItem } from "@/lib/catalogue";
 import { TECH } from "@/lib/tech";
 
-export type ExploreState = { q: string; track: string[]; branch: string[]; tech: string[]; build: "" | "software" | "hardware"; sort: "default" | "az" | "lean" | "features" };
+export type ExploreState = { q: string; track: string[]; theme: string[]; kind: "" | "detailed" | "topic"; branch: string[]; tech: string[]; build: "" | "software" | "hardware"; sort: "default" | "az" | "lean" | "detailed" };
 
 const SORTS: { v: ExploreState["sort"]; label: string }[] = [
-  { v: "default", label: "Catalogue order" },
+  { v: "default", label: "Recommended (IoT first)" },
+  { v: "detailed", label: "Full project details first" },
   { v: "az", label: "Title A–Z" },
   { v: "lean", label: "Fewest technologies first" },
-  { v: "features", label: "Most listed features" },
 ];
 const PAGE = 12;
 
 function haystack(p: DiscoveryItem) {
-  return [p.title, p.abstract, p.category, p.branch, ...p.technologies, ...p.features].join(" ").toLowerCase();
+  return [p.title, p.abstract, p.category, p.branch, ...p.technologies, ...p.themes.map(themeName)].join(" ").toLowerCase();
 }
 
 /** A query word can match text, or a technology by name (e.g. "esp32", "ml"). */
@@ -39,6 +39,8 @@ export default function ExploreProjects({ items, initial, apiOk }: { items: Disc
     const p = new URLSearchParams();
     if (s.q) p.set("q", s.q);
     s.track.forEach((v) => p.append("track", v));
+    s.theme.forEach((v) => p.append("theme", v));
+    if (s.kind) p.set("kind", s.kind);
     s.branch.forEach((v) => p.append("branch", v));
     s.tech.forEach((v) => p.append("tech", v));
     if (s.build) p.set("build", s.build);
@@ -50,20 +52,29 @@ export default function ExploreProjects({ items, initial, apiOk }: { items: Disc
   const indexed = useMemo(() => items.map((p) => ({ p, hay: haystack(p) })), [items]);
   const branches = useMemo(() => [...new Set(items.map((p) => p.branch).filter(Boolean) as string[])], [items]);
   const techOptions = useMemo(() => TECH.filter((t) => items.some((p) => p.techSlugs.includes(t.slug))), [items]);
-  const tracks = useMemo(() => Object.values(TRACKS).filter((t) => items.some((p) => p.track === t.key)), [items]);
+  const tracks = useMemo(() => Object.values(TRACKS).map((t) => ({ ...t, n: items.filter((p) => p.track === t.key).length })).filter((t) => t.n > 0), [items]);
+  const themes = useMemo(() => THEMES.map((t) => ({ ...t, n: items.filter((p) => p.themes.includes(t.slug)).length })).filter((t) => t.n > 0), [items]);
 
   const filtered = useMemo(() => {
     const words = s.q.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const out = indexed.filter(({ p, hay }) =>
       (!words.length || matches(p, words, hay)) &&
-      (!s.track.length || s.track.includes(p.track)) &&
+      (!s.track.length || s.track.includes(p.track) || p.secondaryDomains.some((d) => s.track.includes(d))) &&
+      (!s.theme.length || s.theme.some((t) => p.themes.includes(t))) &&
+      (!s.kind || p.kind === s.kind) &&
       (!s.branch.length || (p.branch && s.branch.includes(p.branch))) &&
       (!s.tech.length || s.tech.every((t) => p.techSlugs.includes(t))) &&
       (!s.build || (s.build === "hardware") === p.hardware),
     ).map((x) => x.p);
     if (s.sort === "az") out.sort((a, b) => a.title.localeCompare(b.title));
     if (s.sort === "lean") out.sort((a, b) => a.technologies.length - b.technologies.length || a.order - b.order);
-    if (s.sort === "features") out.sort((a, b) => b.features.length - a.features.length || a.order - b.order);
+    if (s.sort === "detailed") out.sort((a, b) => (a.kind === b.kind ? a.order - b.order : a.kind === "detailed" ? -1 : 1));
+    // A search ranks title matches first; the IoT-first order only breaks ties.
+    if (words.length && s.sort === "default") {
+      const q = words.join(" ");
+      const rank = (p: DiscoveryItem) => { const t = p.title.toLowerCase(); return t === q ? 0 : t.startsWith(q) ? 1 : words.every((w) => t.includes(w)) ? 2 : 3; };
+      out.sort((a, b) => rank(a) - rank(b) || a.order - b.order);
+    }
     return out;
   }, [indexed, s]);
 
@@ -77,20 +88,34 @@ export default function ExploreProjects({ items, initial, apiOk }: { items: Disc
   }, [s.q, s.tech, items]);
 
   function update(patch: Partial<ExploreState>) { setS((cur) => ({ ...cur, ...patch })); setShown(PAGE); }
-  const toggleIn = (key: "track" | "branch" | "tech", v: string) => update({ [key]: s[key].includes(v) ? s[key].filter((x) => x !== v) : [...s[key], v] } as Partial<ExploreState>);
-  const activeCount = s.track.length + s.branch.length + s.tech.length + (s.build ? 1 : 0);
-  const clearAll = () => update({ q: "", track: [], branch: [], tech: [], build: "" });
+  const toggleIn = (key: "track" | "theme" | "branch" | "tech", v: string) => update({ [key]: s[key].includes(v) ? s[key].filter((x) => x !== v) : [...s[key], v] } as Partial<ExploreState>);
+  const activeCount = s.track.length + s.theme.length + s.branch.length + s.tech.length + (s.build ? 1 : 0) + (s.kind ? 1 : 0);
+  const clearAll = () => update({ q: "", track: [], theme: [], kind: "", branch: [], tech: [], build: "" });
 
   const Filters = (
     <div className="space-y-7">
       <fieldset>
-        <legend className="t-meta mb-3 text-muted">Track</legend>
+        <legend className="t-meta mb-3 text-muted">Domain</legend>
         <div className="flex flex-wrap gap-2">
           {tracks.map((t) => (
             <button key={t.key} type="button" className="chip" aria-pressed={s.track.includes(t.key)} onClick={() => toggleIn("track", t.key)}>
-              <span className="h-2 w-2 rounded-full" style={{ background: t.color }} aria-hidden />{t.label}
+              <span className="h-2 w-2 rounded-full" style={{ background: t.color }} aria-hidden />{t.label}<span className="text-muted">{t.n}</span>
             </button>
           ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="t-meta mb-3 text-muted">Project type</legend>
+        <div className="flex flex-wrap gap-2">
+          {([["", "All"], ["detailed", "Full project details"], ["topic", "Project ideas"]] as const).map(([v, l]) => (
+            <button key={v} type="button" className="chip" aria-pressed={s.kind === v} onClick={() => update({ kind: v })}>{l}</button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="t-meta mb-3 text-muted">Theme</legend>
+        <div className="flex flex-wrap gap-2">
+          {themes.map((t) => <button key={t.slug} type="button" className="chip !min-h-9 !text-[0.82rem]" aria-pressed={s.theme.includes(t.slug)} onClick={() => toggleIn("theme", t.slug)}>{t.name}<span className="text-muted">{t.n}</span></button>)}
         </div>
       </fieldset>
       <fieldset>
@@ -178,12 +203,14 @@ export default function ExploreProjects({ items, initial, apiOk }: { items: Disc
           </div>
         )}
 
-        <section aria-labelledby="results-heading">
+        <section aria-labelledby="results-heading" className="min-w-0">
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <h2 id="results-heading" ref={resultsRef} tabIndex={-1} className="mr-2 font-display text-lg font-semibold outline-none" aria-live="polite">
               {filtered.length} of {items.length} project{items.length === 1 ? "" : "s"}
             </h2>
             {s.track.map((v) => <Pill key={v} onClear={() => toggleIn("track", v)}>{TRACKS[v]?.label ?? v}</Pill>)}
+            {s.theme.map((v) => <Pill key={v} onClear={() => toggleIn("theme", v)}>{themeName(v)}</Pill>)}
+            {s.kind && <Pill onClear={() => update({ kind: "" })}>{s.kind === "topic" ? "Project ideas" : "Full project details"}</Pill>}
             {s.branch.map((v) => <Pill key={v} onClear={() => toggleIn("branch", v)}>{v}</Pill>)}
             {s.tech.map((v) => <Pill key={v} onClear={() => toggleIn("tech", v)}>{TECH.find((t) => t.slug === v)?.name ?? v}</Pill>)}
             {s.build && <Pill onClear={() => update({ build: "" })}>{s.build === "hardware" ? "Hardware + software" : "Software only"}</Pill>}
@@ -193,11 +220,11 @@ export default function ExploreProjects({ items, initial, apiOk }: { items: Disc
           {filtered.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-line-strong bg-card p-8 md:p-10">
               <p className="font-display text-xl font-semibold">No catalogue project matches {s.q ? <>“{s.q}”</> : "these filters"}.</p>
-              <p className="mt-2 text-ink-2">The catalogue is curated, so a narrow search can come up empty. Try one of these:</p>
+              <p className="mt-2 text-ink-2">Try fewer filters, or tell us what you need and we&rsquo;ll build it for you:</p>
               <ul className="mt-5 flex flex-wrap gap-2">
-                {activeCount > 0 && <li><button type="button" onClick={() => update({ track: [], branch: [], tech: [], build: "" })} className="btn btn-ghost btn-sm">Remove filters</button></li>}
-                {s.q && <li><Link href={`/project-topics?q=${encodeURIComponent(s.q)}`} className="btn btn-ghost btn-sm">Search 668 topic ideas for “{s.q}”</Link></li>}
-                <li><Link href="/finder" className="btn btn-ghost btn-sm">Use the Project Finder</Link></li>
+                {activeCount > 0 && <li><button type="button" onClick={() => update({ track: [], theme: [], kind: "", branch: [], tech: [], build: "" })} className="btn btn-ghost btn-sm">Remove filters</button></li>}
+                <li><Link href="/finder" className="btn btn-ghost btn-sm">Unlock Projects</Link></li>
+                <li><Link href="/custom-project" className="btn btn-ghost btn-sm">Customize My Project</Link></li>
                 <li><Link href="/custom-project" className="btn btn-primary btn-sm">Request this as a custom project</Link></li>
               </ul>
             </div>
@@ -207,7 +234,7 @@ export default function ExploreProjects({ items, initial, apiOk }: { items: Disc
                 {filtered.slice(0, shown).map((p, i) => {
                   // Unfiltered catalogue opens with one large feature card for rhythm.
                   const feature = i === 0 && !s.q && activeCount === 0 && s.sort === "default";
-                  return <li key={p.slug} className={feature ? "sm:col-span-2" : ""}><ProjectCard p={p} variant={feature ? "feature" : "default"} /></li>;
+                  return <li key={p.slug} className={`min-w-0 ${feature ? "sm:col-span-2" : ""}`}><ProjectCard p={p} variant={feature ? "feature" : "default"} /></li>;
                 })}
               </ul>
               {shown < filtered.length && (
@@ -217,7 +244,7 @@ export default function ExploreProjects({ items, initial, apiOk }: { items: Disc
               )}
             </>
           )}
-          {!apiOk && <p className="mt-10 text-sm text-muted">Showing the published website catalogue. Newly added projects from the database will appear here when the project service is reachable.</p>}
+          {!apiOk && <p className="mt-10 text-sm text-muted">Showing the catalogue bundled with the website. Projects added by our team appear here when the project service is reachable.</p>}
         </section>
       </div>
       <CompareTray items={items} />

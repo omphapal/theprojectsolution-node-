@@ -35,19 +35,19 @@ export function WhatsAppCTA({ ctx, label, variant = "solid", size = "md", classN
   const sizeCls = size === "sm" ? "btn-sm" : size === "lg" ? "btn-lg" : "";
   if (variant === "icon" || iconOnly) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" aria-label={aria} title="Chat on WhatsApp"
-        className={`relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-wa text-white shadow-[0_8px_20px_-8px_rgba(14,122,65,.9)] transition-transform hover:-translate-y-0.5 hover:bg-wa-hover ${className}`}>
+      <a href={href} data-track-label={ctx.kind} target="_blank" rel="noopener noreferrer" aria-label={aria} title="Chat on WhatsApp"
+        className={`relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-wa text-white transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-wa-hover ${className}`}>
         <WaIcon size={19} />
       </a>
     );
   }
   if (variant === "link") {
-    return <a href={href} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 font-semibold text-wa underline-offset-4 hover:underline ${className}`}><WaIcon size={16} />{label ?? "WhatsApp us"}<span className="sr-only"> {waPurpose(ctx)} (opens WhatsApp)</span></a>;
+    return <a href={href} data-track-label={ctx.kind} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 font-semibold text-wa underline-offset-4 hover:underline ${className}`}><WaIcon size={16} />{label ?? "WhatsApp us"}<span className="sr-only"> {waPurpose(ctx)} (opens WhatsApp)</span></a>;
   }
   const look = variant === "glass" ? "btn-glass" : variant === "ghost" ? "btn-ghost" : "btn-wa";
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={`btn ${look} ${sizeCls} ${className}`}>
-      <WaIcon size={size === "sm" ? 17 : 20} className={variant === "glass" ? "text-[#4ade80]" : ""} />
+    <a href={href} data-track-label={ctx.kind} target="_blank" rel="noopener noreferrer" className={`btn ${look} ${sizeCls} ${className}`}>
+      <WaIcon size={size === "sm" ? 17 : 19} />
       {label ?? "Chat on WhatsApp"}
       <span className="sr-only"> {waPurpose(ctx)} (opens WhatsApp)</span>
     </a>

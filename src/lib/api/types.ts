@@ -23,6 +23,8 @@ export type Project = {
   gallery?: { url: string; alt?: string; caption?: string }[];
   documentation?: ProjectDocument[];
   videoUrl?: string;
+  demoUrl?: string;
+  githubUrl?: string;
   modelUrl?: string;
   featured?: boolean;
   objectives?: string[];
@@ -71,7 +73,15 @@ export type SiteSettings = {
   address?: string;
   social?: { label: string; url: string }[];
   stats?: { label: string; value: string }[]; // only verified stats supplied by backend
+  heroEyebrow?: string; heroTitle?: string; heroLead?: string; heroImage?: string;
+  primaryCtaLabel?: string; primaryCtaUrl?: string; secondaryCtaLabel?: string; secondaryCtaUrl?: string;
+  hours?: string; replyNote?: string; footerNote?: string;
 };
+
+/** Published, currently active website content managed in the admin (Website content). */
+export type Announcement = { id: number; text: string; linkLabel?: string; linkUrl?: string; tone?: "info" | "offer" | "important" };
+export type Promotion = { id: number; title: string; text?: string; image?: string; imageAlt?: string; linkLabel?: string; linkUrl?: string };
+export type SiteContent = { settings: SiteSettings; announcements: Announcement[]; promotions: Promotion[] };
 
 export type Article = {
   slug: string;

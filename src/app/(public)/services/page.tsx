@@ -1,9 +1,8 @@
 import Link from "next/link";
-import Image from "next/image";
 import { Breadcrumbs, PageHero } from "@/components/ui/Bits";
 import { WhatsAppCTA } from "@/components/whatsapp/WhatsApp";
 import { PROJECT_SUPPORT, SERVICES } from "@/lib/site";
-import { PHOTOS } from "@/data/photos";
+import DiscoveryArt from "@/components/art/DiscoveryArt";
 import { meta } from "@/lib/seo";
 
 export const metadata = meta({
@@ -29,13 +28,13 @@ export default function Services() {
             return (
               <li key={s.slug} className={i === 0 ? "md:col-span-2 lg:col-span-1 lg:row-span-2" : i === SERVICES.length - 1 ? "md:col-span-2 lg:col-span-3" : ""}>
                 <article className={`group relative isolate flex h-full flex-col overflow-hidden rounded-[24px] p-6 md:p-8 ${i === 0 ? "stage on-dark" : ACCENTS[i]}`} data-spotlight>
-                  {i === 0 && <Image src={PHOTOS["college-lab-2"].src} alt="" fill sizes="(min-width:1024px) 33vw, 100vw" className="-z-10 object-cover opacity-25 mix-blend-luminosity" />}
                   <span className={`t-meta ${i === 0 ? "text-white/75" : "text-ink-2"}`}>{s.forWho}</span>
                   <h2 className={`mt-3 font-display font-bold tracking-tight ${i === 0 ? "text-4xl" : "text-2xl"}`}>
                     <Link href={`/services/${s.slug}`} className="after:absolute after:inset-0 after:content-[''] hover:underline">{s.title}</Link>
                   </h2>
                   <p className={`mt-3 ${i === 0 ? "text-white/85" : "text-ink-2"}`}>{s.summary}</p>
                   {i === 0 && <ul className="mt-6 space-y-2">{s.detail.map((d) => <li key={d} className="flex gap-2.5"><span className="text-cyan" aria-hidden>✓</span>{d}</li>)}</ul>}
+                  {i === 0 && <div className="mt-6 aspect-[4/3] overflow-hidden rounded-2xl ring-1 ring-white/10" aria-hidden><DiscoveryArt still /></div>}
                   <div className="relative z-10 mt-auto flex items-center justify-between gap-3 pt-6">
                     <span className={`font-semibold ${i === 0 ? "text-cyan" : "text-violet-ink"}`}>Learn more →</span>
                     <WhatsAppCTA ctx={ctx} variant="icon" />

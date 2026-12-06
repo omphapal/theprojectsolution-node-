@@ -2,11 +2,16 @@
 import Link from "next/link";
 import { X } from "lucide-react";
 import { useList } from "@/lib/local-lists";
+import { useCatalogueItems } from "@/components/access/CatalogueAccess";
 
 /** Bottom tray that appears once a project is added to the comparison. */
-export default function CompareTray({ items }: { items: { slug: string; title: string }[] }) {
+export default function CompareTray({ items }: { items?: { slug: string; title: string }[] }) {
   const compare = useList("compare");
-  const chosen = compare.items.map((s) => items.find((p) => p.slug === s)).filter((p): p is { slug: string; title: string } => !!p);
+  // Names come from the unlocked catalogue (this visitor's session); a locked browser shows no tray.
+  const unlocked = useCatalogueItems().items;
+  const source = items ?? unlocked ?? [];
+  const chosen = compare.items.map((s) => { const t = source.find((p) => p.slug === s)?.title; return t ? { slug: s, title: t } : null; })
+    .filter((p): p is { slug: string; title: string } => !!p);
   if (!chosen.length) return null;
   return (
     <div role="region" aria-label="Comparison tray" className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-3xl md:bottom-6 md:pr-20">

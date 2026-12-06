@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { pushRecent, useList } from "@/lib/local-lists";
+import { useCatalogueItems } from "@/components/access/CatalogueAccess";
 
 /** Records a project view locally (no server tracking). */
 export function TrackView({ slug }: { slug: string }) {
@@ -10,9 +11,13 @@ export function TrackView({ slug }: { slug: string }) {
 }
 
 /** "Recently explored" strip, shown only when the visitor has history in this browser. */
-export function RecentlyExplored({ items, exclude }: { items: { slug: string; title: string; category?: string }[]; exclude?: string }) {
+export function RecentlyExplored({ items, exclude }: { items?: { slug: string; title: string }[]; exclude?: string }) {
   const recent = useList("recent");
-  const list = recent.items.filter((s) => s !== exclude).map((s) => items.find((p) => p.slug === s)).filter((p): p is { slug: string; title: string; category?: string } => !!p).slice(0, 4);
+  const slugs = recent.items.filter((s) => s !== exclude);
+  const unlocked = useCatalogueItems().items;
+  const source = items ?? unlocked ?? [];
+  const list = slugs.map((s) => { const t = source.find((p) => p.slug === s)?.title; return t ? { slug: s, title: t } : null; })
+    .filter((p): p is { slug: string; title: string } => !!p).slice(0, 4);
   if (!list.length) return null;
   return (
     <section aria-labelledby="recent-heading" className="container-x pb-16">

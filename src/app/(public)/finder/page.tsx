@@ -1,23 +1,22 @@
 import { Breadcrumbs, PageHero } from "@/components/ui/Bits";
-import ProjectFinder from "@/components/finder/ProjectFinder";
-import { getCatalogue } from "@/lib/projects-data";
-import { toDiscovery } from "@/lib/catalogue";
+import CustomizeWizard from "@/components/finder/CustomizeWizard";
 import { meta } from "@/lib/seo";
 
 export const metadata = meta({
-  title: "Project Finder — Which Final-Year Project Suits You?",
-  description: "Answer six quick questions about your course, branch, skills and interests to see which final-year projects fit you — with the reasons for every match.",
+  title: "Unlock Projects — Find the Final-Year Project That Fits You",
+  description: "Choose your domain (IoT recommended), course and technology, describe your college requirements and get matching projects from our catalogue — or a fully custom build.",
   path: "/finder",
 });
 
-export default async function FinderPage({ searchParams }: { searchParams: Promise<{ level?: string }> }) {
-  const { level } = await searchParams;
-  const { items } = await getCatalogue();
+/** /finder is kept as the route so existing links and bookmarks still work. */
+export default async function FinderPage({ searchParams }: { searchParams: Promise<{ domain?: string; base?: string }> }) {
+  const { domain, base } = await searchParams;
   return (
     <>
-      <Breadcrumbs items={[{ name: "Project Finder", path: "/finder" }]} />
-      <PageHero eyebrow="Project Finder · 6 questions · about a minute" title="Let's find a project that fits you." lead="Tell us about your course, branch and what you enjoy. We'll match you with projects from the catalogue and show exactly why each one fits." />
-      <div className="container-x pb-10"><ProjectFinder items={toDiscovery(items)} initialLevel={level} /></div>
+      <Breadcrumbs items={[{ name: "Unlock Projects", path: "/finder" }]} />
+      <PageHero eyebrow="Unlock Projects · 7 steps · about 3 minutes" title="Tell us what you need. We'll match it — or build it."
+        lead="Pick a domain, tell us about your course and college requirements, and see real projects that fit — each with the reasons it matches. Submit, and a mentor replies on WhatsApp." />
+      <div className="container-x pb-10"><CustomizeWizard initialDomain={domain} base={base} /></div>
     </>
   );
 }

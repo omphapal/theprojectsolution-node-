@@ -6,6 +6,7 @@ import { z } from "zod";
 import Link from "next/link";
 import { api } from "@/lib/api/client";
 import { E } from "@/lib/api/endpoints";
+import { track } from "@/lib/analytics";
 
 const DOMAINS = ["AI / Machine Learning", "Web Development", "Android", "IoT & Embedded", "Robotics", "Python / Java Application", "Other"] as const;
 type Domain = (typeof DOMAINS)[number];
@@ -130,7 +131,7 @@ export default function CustomProjectWizard({ base, initialTopic }: { base?: str
     fd.append("payload", new Blob([JSON.stringify({ ...payload, domainDetails: details, baseProject: base, consentGiven: true })], { type: "application/json" }));
     files.forEach((x) => fd.append("files", x));
     const r = await api.post<{ referenceId?: string; reference?: string }>(E.customRequest, fd, { timeoutMs: 60000 });
-    if (r.ok) { try { localStorage.removeItem(DRAFT); } catch {} setResult({ ok: true, ref: r.data?.referenceId ?? r.data?.reference }); }
+    if (r.ok) { try { localStorage.removeItem(DRAFT); } catch {} track("custom_request_submit"); setResult({ ok: true, ref: r.data?.referenceId ?? r.data?.reference }); }
     else setResult({ ok: false, msg: r.error });
   }
 

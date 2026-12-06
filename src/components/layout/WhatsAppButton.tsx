@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Phone, Sparkles } from "lucide-react";
 import { useWhatsAppNumber, WaIcon } from "@/components/whatsapp/WhatsApp";
@@ -10,15 +11,18 @@ import { CONTACT } from "@/lib/site";
 /**
  * Contact dock.
  * - md+: floating WhatsApp button (expands to a contextual label on hover/focus).
- * - <md: compact glass bottom bar — WhatsApp, Project Finder, call. Content gets bottom padding via layout.
+ * - <md: compact glass bottom bar — WhatsApp, Customize My Project, call. Content gets bottom padding via layout.
  * On a project page the message names the project.
  */
-export default function WhatsAppButton({ titles, phone }: { titles: Record<string, string>; phone?: string }) {
+export default function WhatsAppButton({ phone }: { phone?: string }) {
   const pathname = usePathname();
   const number = useWhatsAppNumber();
-  if (pathname.startsWith("/admin")) return null;
   const slug = pathname.match(/^\/projects\/([^/]+)/)?.[1];
-  const title = slug ? titles[slug] : undefined;
+  // A project page names its project in its own heading (the one public title); no list of titles is shipped.
+  const [pageTitle, setPageTitle] = useState<string>();
+  useEffect(() => { setPageTitle(slug ? document.getElementById("project-title")?.textContent?.trim() || undefined : undefined); }, [slug]);
+  if (pathname.startsWith("/admin")) return null;
+  const title = slug ? pageTitle : undefined;
   const ctx: WaContext = title ? { kind: "project", title } : pathname.startsWith("/custom-project") ? { kind: "customise" } : pathname.startsWith("/learn") || pathname.startsWith("/checklist") ? { kind: "support" } : { kind: "general" };
   const href = waUrl(waMessage(ctx), number);
   const label = title ? "Ask about this project" : "Chat on WhatsApp";
@@ -39,7 +43,7 @@ export default function WhatsAppButton({ titles, phone }: { titles: Record<strin
             <WaIcon size={19} /> {title ? "Ask about this" : "WhatsApp us"}
             <span className="sr-only">{title ? ` about ${title}` : ""} (opens WhatsApp)</span>
           </a>
-          <Link href="/finder" className="btn btn-sm btn-ghost !min-h-12 !px-3"><Sparkles size={17} aria-hidden /> Find</Link>
+          <Link href="/custom-project" className="btn btn-sm btn-ghost !min-h-12 !px-3"><Sparkles size={17} aria-hidden /> Customize</Link>
           <a href={`tel:${tel}`} aria-label={`Call ${CONTACT.phone}`} className="grid h-12 w-12 place-items-center rounded-xl border border-line-strong bg-white/80 text-ink"><Phone size={18} aria-hidden /></a>
         </div>
       </nav>

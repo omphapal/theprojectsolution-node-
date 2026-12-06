@@ -9,7 +9,7 @@ export default function CreditsPage() {
   return (
     <>
       <Breadcrumbs items={[{ name: "Image credits", path: "/credits" }]} />
-      <PageHero eyebrow="Image credits" title="Photography on this site" lead="All photos come from Wikimedia Commons under the licences listed. They are representative images of technologies and student work — not pictures of a specific catalogue project. Images were resized and converted to WebP." />
+      <PageHero eyebrow="Image credits" title="Photography on this site" lead="All photos come from Wikimedia Commons under the licences listed. They are representative images of technologies and student work — not pictures of a specific catalogue project. Changes made: every image was resized, converted to WebP and colour-graded (reduced saturation, warm highlights, violet-tinted shadows) to match the site palette. Adapted versions of CC BY-SA images are shared under the same licence." />
       <ul className="container-x grid gap-4 pb-10 sm:grid-cols-2 lg:grid-cols-3">
         {Object.entries(PHOTOS).map(([key, p]) => (
           <li key={key} className="sheet overflow-hidden">

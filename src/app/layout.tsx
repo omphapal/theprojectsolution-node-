@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, DM_Sans, JetBrains_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { SITE } from "@/lib/site";
 import Providers from "@/components/layout/Providers";
 import ConsentAndTracking from "@/components/layout/ConsentAndTracking";
 
-// Display: expressive grotesque with width + optical-size axes for headlines.
-const head = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-head", axes: ["wdth", "opsz"], display: "swap" });
-// Body: DM Sans — the live site's body face, kept for brand continuity.
-const body = DM_Sans({ subsets: ["latin"], variable: "--font-body", axes: ["opsz"], display: "swap" });
+// Headlines and body: Geist, a precise neo-grotesque (variable weight).
+const body = Geist({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+// Editorial emphasis: one serif-italic phrase per heading.
+const accent = Instrument_Serif({ subsets: ["latin"], variable: "--font-accent", weight: "400", style: ["normal", "italic"], display: "swap" });
 // Technical metadata: stacks, file types, step numbers.
-const code = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code", weight: ["400", "500"], display: "swap" });
+const code = Geist_Mono({ subsets: ["latin"], variable: "--font-code", weight: ["400", "500"], display: "swap" });
 
 const title = `${SITE.name} — Final-Year Project Discovery & Guidance`;
 
@@ -31,12 +31,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", images: ["/brand/project-solution-social.png"] },
 };
 
-export const viewport: Viewport = { themeColor: "#f6f1e9", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#f5f2ed", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" data-scroll-behavior="smooth" className={`${head.variable} ${body.variable} ${code.variable}`}>
+    <html lang="en-IN" data-scroll-behavior="smooth" className={`${body.variable} ${accent.variable} ${code.variable}`}>
       <body>
+        {/* Scroll reveals start transparent; without JavaScript they must simply be visible. */}
+        <noscript><style>{"[data-reveal]{opacity:1!important;transform:none!important}"}</style></noscript>
         <Providers>{children}</Providers>
         <ConsentAndTracking />
       </body>

@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import Image from "next/image";
 import { useList } from "@/lib/local-lists";
 import { TECH } from "@/lib/tech";
-import { TRACKS, projectPhoto, type DiscoveryItem } from "@/lib/catalogue";
+import { TRACKS, themeName, type DiscoveryItem } from "@/lib/catalogue";
+import ProjectVisual from "@/components/projects/ProjectVisual";
 
 /** Side-by-side comparison. Only fields that exist on the records are compared. */
 export default function CompareView({ items }: { items: DiscoveryItem[] }) {
@@ -40,9 +40,10 @@ export default function CompareView({ items }: { items: DiscoveryItem[] }) {
     { label: "Technologies listed", render: (p) => <ul className="flex flex-wrap gap-1">{p.technologies.map((t) => <li key={t} className="tag">{t}</li>)}</ul> },
     { label: "Stack size", render: (p) => `${p.technologies.length} technologies` },
     { label: "What you'll practise", render: (p) => <ul className="space-y-1">{TECH.filter((t) => p.techSlugs.includes(t.slug)).map((t) => <li key={t.slug}><Link className="link font-medium" href={`/technologies/${t.slug}`}>{t.name}</Link>{shared.includes(t.slug) && <span className="t-meta ml-1.5 text-muted">(shared)</span>}</li>)}</ul> },
-    { label: "Key features", render: (p) => <ul className="list-disc space-y-1 pl-4">{p.features.map((f) => <li key={f}>{f}</li>)}</ul> },
-    { label: "What you get", render: (p) => p.deliverables.length ? <ul className="list-disc space-y-1 pl-4">{p.deliverables.map((f) => <li key={f}>{f}</li>)}</ul> : "Confirm on enquiry" },
-    { label: "Summary", render: (p) => <span className="text-ink-2">{p.abstract}</span> },
+    { label: "Project type", render: (p) => (p.kind === "topic" ? "Project idea — scope prepared with you" : "Full project with listed features and deliverables") },
+    { label: "Themes", render: (p) => (p.themes.length ? p.themes.map(themeName).join(", ") : "—") },
+    { label: "Features & deliverables", render: (p) => <Link href={`/projects/${p.slug}#details`} className="link">View on the project page</Link> },
+    { label: "Summary", render: (p) => <span className="text-ink-2">{p.abstract ?? "Detailed information is available on enquiry."}</span> },
   ];
 
   return (
@@ -59,8 +60,8 @@ export default function CompareView({ items }: { items: DiscoveryItem[] }) {
               <td className="w-44 border-b border-line p-4" />
               {chosen.map((p) => (
                 <th key={p.slug} scope="col" className="border-b border-l border-line p-4 align-top">
-                  <div className="relative mb-3 aspect-[16/9] overflow-hidden rounded-xl"><Image src={projectPhoto(p.slug, p.category).src} alt="" fill sizes="280px" className="object-cover" /></div>
-                  <Link href={`/projects/${p.slug}`} className="font-display text-lg font-semibold leading-snug hover:underline">{p.title}</Link>
+                  <div className="relative mb-3 aspect-[16/9] overflow-hidden rounded-xl"><ProjectVisual slug={p.slug} domain={p.domain} visual={p.visual} /></div>
+                  <Link href={`/projects/${p.slug}`} className="font-display text-lg font-semibold leading-snug [overflow-wrap:anywhere] hover:underline">{p.title}</Link>
                   <button type="button" onClick={() => compare.remove(p.slug)} className="t-meta mt-2 block text-muted underline">Remove</button>
                 </th>
               ))}

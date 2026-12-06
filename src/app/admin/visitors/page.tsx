@@ -1,53 +1,61 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import { E } from "@/lib/api/endpoints";
-import { cell } from "@/components/admin/DataTable";
+import { fmt } from "@/components/admin/charts";
+import { SessionExplorer } from "@/components/admin/SessionExplorer";
 
-type Live = { activeSessions?: number; sessions?: Record<string, unknown>[] };
+type Live = {
+  activeSessions: number;
+  windowMinutes: number;
+  sessions: { currentPage: string; landingPage: string; device: string; browser: string; country: string; source: string; pageViews: number; startedAt: string; lastSeenAt: string }[];
+};
 
-/** Polls the live endpoint; upgrades to Server-Sent Events only if the backend exposes the stream. */
+const ago = (iso: string) => {
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  return s < 60 ? `${s}s ago` : `${Math.floor(s / 60)}m ago`;
+};
+
+/** Anonymous sessions active in the last five minutes; refreshes every 15 seconds while the tab is visible. */
 export default function Visitors() {
-  const [data, setData] = useState<Live | null>(null);
-  const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
-  const [live, setLive] = useState<"sse" | "poll">("poll");
-
-  useEffect(() => {
-    let stop = false;
-    const load = async () => {
-      const r = await api.get<Live | Record<string, unknown>[]>(E.adminLive, { timeoutMs: 8000 });
-      if (stop) return;
-      if (!r.ok) return setState(r.status === 404 ? "missing" : "error");
-      const d = Array.isArray(r.data) ? { sessions: r.data, activeSessions: r.data.length } : r.data;
-      setData(d); setState("ok");
-    };
-    load();
-    let es: EventSource | null = null;
-    try {
-      es = new EventSource(`/backend${E.adminLiveStream}`, { withCredentials: true });
-      es.onopen = () => setLive("sse");
-      es.onmessage = () => load();
-      es.onerror = () => { es?.close(); setLive("poll"); };
-    } catch {}
-    const t = setInterval(() => es?.readyState !== 1 && load(), 15000);
-    return () => { stop = true; clearInterval(t); es?.close(); };
-  }, []);
-
-  const cols = data?.sessions?.[0] ? Object.keys(data.sessions[0]).filter((k) => typeof data.sessions![0][k] !== "object" && !/ip|fingerprint/i.test(k)).slice(0, 7) : [];
+  const { data, error, isLoading, dataUpdatedAt } = useQuery({
+    queryKey: ["admin", "live"],
+    queryFn: async () => { const r = await api.get<Live>(E.adminLive, { timeoutMs: 8000 }); if (!r.ok) throw Object.assign(new Error(r.error), { status: r.status }); return r.data; },
+    refetchInterval: 15000,
+    refetchIntervalInBackground: false,
+  });
   return (
     <section>
-      <h1 className="text-3xl">Live visitors</h1>
-      <p className="mt-1 text-sm text-slate-soft">Anonymous sessions only · updates via {live === "sse" ? "live stream" : "15-second refresh"}</p>
-      {state === "loading" && <p className="mt-6 text-slate-soft">Loading…</p>}
-      {state === "missing" && <p className="mt-6 rounded-xl bg-white p-6">The backend does not expose <code className="font-mono">{E.adminLive}</code> yet (see docs/API_REQUIREMENTS.md).</p>}
-      {state === "error" && <p role="alert" className="mt-6 rounded-xl bg-white p-6 text-red-800">Could not load live visitors.</p>}
-      {state === "ok" && data && (<>
-        <p className="mt-6 text-5xl font-semibold tracking-tight">{data.activeSessions ?? data.sessions?.length ?? 0}<span className="ml-3 text-base font-normal text-slate-soft">active sessions</span></p>
-        {data.sessions && data.sessions.length > 0 && (
-          <div className="mt-6 overflow-x-auto rounded-2xl bg-white p-4"><table className="rtable w-full text-left text-sm"><thead><tr className="border-b hairline">{cols.map((c) => <th key={c} className="px-3 py-2 font-medium capitalize text-slate-soft">{c.replace(/([A-Z])/g, " $1")}</th>)}</tr></thead>
-            <tbody>{data.sessions.map((s, i) => <tr key={i} className="border-b hairline last:border-0">{cols.map((c) => <td key={c} data-label={c} className="px-3 py-2.5">{cell(s[c])}</td>)}</tr>)}</tbody></table></div>
-        )}
-      </>)}
+      <h1 className="font-display text-3xl font-semibold tracking-tight">Live visitors</h1>
+      <p className="mt-1 text-sm text-muted">Anonymous sessions active in the last {data?.windowMinutes ?? 5} minutes · refreshes every 15 seconds{dataUpdatedAt ? ` · updated ${new Date(dataUpdatedAt).toLocaleTimeString("en-IN")}` : ""}</p>
+      {isLoading && <div className="skeleton mt-6 h-40 rounded-2xl" aria-busy="true" />}
+      {error && <p role="alert" className="mt-6 rounded-2xl border border-line bg-card p-6">Could not load live visitors: {(error as Error).message}</p>}
+      {data && (
+        <>
+          <p className="mt-6 font-display text-6xl font-semibold tracking-tight tabular-nums">{fmt(data.activeSessions)}<span className="ml-3 align-middle font-sans text-base font-normal text-muted">active {data.activeSessions === 1 ? "session" : "sessions"}</span></p>
+          {data.sessions.length === 0 ? (
+            <p className="mt-6 rounded-2xl border border-line bg-card p-6 text-sm text-muted">Nobody who accepted analytics is on the site right now.</p>
+          ) : (
+            <div className="mt-6 overflow-x-auto rounded-2xl border border-line bg-card">
+              <table className="rtable w-full text-left text-sm">
+                <thead><tr className="border-b border-line text-muted">{["Current page", "Landed on", "Pages", "Source", "Device", "Country", "Last active"].map((c) => <th key={c} className="px-4 py-2.5 font-medium">{c}</th>)}</tr></thead>
+                <tbody>{data.sessions.map((s, i) => (
+                  <tr key={i} className="border-b border-line last:border-0">
+                    <td data-label="Current page" className="px-4 py-2.5 font-medium">{s.currentPage}</td>
+                    <td data-label="Landed on" className="px-4 py-2.5 text-ink-2">{s.landingPage}</td>
+                    <td data-label="Pages" className="px-4 py-2.5 tabular-nums">{s.pageViews}</td>
+                    <td data-label="Source" className="px-4 py-2.5 capitalize">{s.source}</td>
+                    <td data-label="Device" className="px-4 py-2.5 capitalize">{s.device} · {s.browser}</td>
+                    <td data-label="Country" className="px-4 py-2.5">{s.country || "—"}</td>
+                    <td data-label="Last active" className="px-4 py-2.5 text-muted">{ago(s.lastSeenAt)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+      <SessionExplorer />
     </section>
   );
 }

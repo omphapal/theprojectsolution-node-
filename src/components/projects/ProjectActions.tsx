@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Bookmark, BookmarkCheck, GitCompareArrows } from "lucide-react";
 import { useList } from "@/lib/local-lists";
+import { track } from "@/lib/analytics";
 
 /** Save + compare toggles. Both are real, persisted in this browser. */
 export default function ProjectActions({ slug, title, compact, tone = "light" }: { slug: string; title: string; compact?: boolean; tone?: "light" | "glass" }) {
@@ -15,12 +16,12 @@ export default function ProjectActions({ slug, title, compact, tone = "light" }:
   const idle = tone === "glass" ? "border-white/40 bg-white/20 text-white backdrop-blur-md hover:bg-white/35" : "border-line-strong bg-white text-ink hover:border-ink";
   return (
     <div className="relative z-10 flex items-center gap-1.5">
-      <button type="button" aria-pressed={isSaved} onClick={() => setMsg(saved.toggle(slug))}
+      <button type="button" aria-pressed={isSaved} onClick={() => { if (!isSaved) track("project_save", slug); setMsg(saved.toggle(slug)); }}
         aria-label={isSaved ? `Remove ${title} from saved projects` : `Save ${title}`} title={isSaved ? "Saved" : "Save"}
         className={`grid ${size} place-items-center rounded-xl border transition-colors ${isSaved ? "border-violet bg-violet text-white" : idle}`}>
         {isSaved ? <BookmarkCheck size={18} aria-hidden /> : <Bookmark size={18} aria-hidden />}
       </button>
-      <button type="button" aria-pressed={inCompare} onClick={() => setMsg(compare.toggle(slug))}
+      <button type="button" aria-pressed={inCompare} onClick={() => { if (!inCompare) track("project_compare", slug); setMsg(compare.toggle(slug)); }}
         aria-label={inCompare ? `Remove ${title} from comparison` : `Add ${title} to comparison`} title={inCompare ? "In comparison" : "Compare"}
         className={`grid ${size} place-items-center rounded-xl border transition-colors ${inCompare ? "border-ink bg-ink text-white" : idle}`}>
         <GitCompareArrows size={18} aria-hidden />

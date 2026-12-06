@@ -12,8 +12,18 @@ const LEGACY_BRANCHES: Record<string, string> = {
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // The production image (Dockerfile) builds with NEXT_OUTPUT=standalone: a self-contained server.js without the full
+  // node_modules. Local `next start` (and the Playwright suite) keep the default output.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   poweredByHeader: false,
   turbopack: { root: process.cwd() },
+  experimental: {
+    // Request bodies proxied through the /backend rewrite are cut off at 10 MB by default (Next logs "Request body
+    // exceeded 10MB … Only the first 10MB will be available"), which broke Customize My Project uploads above 10 MB in
+    // total. Match the API's own cap (spring.servlet.multipart.max-request-size: 90MB); the API still enforces the
+    // per-file and file-count limits and answers 413 above them.
+    proxyClientMaxBodySize: "90mb",
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: process.env.MEDIA_HOST ? [{ protocol: "https", hostname: process.env.MEDIA_HOST }] : [],
@@ -43,6 +53,9 @@ const config: NextConfig = {
       { source: "/domains", destination: "/projects", permanent: false },
       { source: "/branches", destination: "/projects", permanent: false },
       { source: "/showcase", destination: "/projects", permanent: false },
+      // Admin aliases: the names people expect, pointing at the existing screens.
+      { source: "/admin/inquiries", destination: "/admin/enquiries", permanent: false },
+      { source: "/admin/users", destination: "/admin/settings/accounts", permanent: false },
     ];
   },
   async headers() {
@@ -54,6 +67,11 @@ const config: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // Narrow policy that cannot break Next's inline scripts: no framing by other sites, no <base> hijacking,
+          // no plugins, and forms may only post to this site.
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+          // Only honoured over HTTPS, so local http://localhost is unaffected.
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
         ],
       },
     ];

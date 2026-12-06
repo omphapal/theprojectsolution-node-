@@ -6,6 +6,7 @@ import { z } from "zod";
 import Link from "next/link";
 import { api } from "@/lib/api/client";
 import { E } from "@/lib/api/endpoints";
+import { track } from "@/lib/analytics";
 import { waUrl } from "@/lib/whatsapp";
 import { useWhatsAppNumber } from "@/components/whatsapp/WhatsApp";
 
@@ -41,7 +42,7 @@ export default function EnquiryForm({ branches, projectSlug, subject }: { branch
     setState({ kind: "idle" });
     const { consent: _c, ...rest } = v;
     const r = await api.post<{ referenceId?: string; reference?: string }>(E.enquiry, { ...rest, domain: subject, projectSlug, consentGiven: true });
-    if (r.ok) { setState({ kind: "ok", ref: r.data?.referenceId ?? r.data?.reference }); reset(); }
+    if (r.ok) { track("enquiry_submit", projectSlug ?? subject); setState({ kind: "ok", ref: r.data?.referenceId ?? r.data?.reference }); reset(); }
     else setState({ kind: "error", msg: r.error });
   }
 

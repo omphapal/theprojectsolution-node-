@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, qs } from "@/lib/api/client";
 import { normalizePage } from "@/lib/api/services";
@@ -17,11 +17,49 @@ export function cell(v: unknown): string {
 
 const SKIP = /password|secret|token|hash|otp/i; // never render sensitive-looking columns
 
+type FileRow = { name?: string; kind?: string; sizeBytes?: number; download?: string };
+const SUMMARY_LABELS: Record<string, string> = {
+  overview: "Project overview", existingFunctionality: "Existing functionality", requestedChanges: "Requested changes", suggestedImprovements: "Suggested improvements",
+  technologyStack: "Recommended technology stack", modules: "Required modules", hardwareSoftware: "Hardware and software", technicalConsiderations: "Technical considerations", deliverables: "Expected deliverables",
+};
+const hasDetail = (row: Row) => Array.isArray(row.files) && row.files.length > 0 || !!row.summary || typeof row.githubUrl === "string";
+
+/**
+ * Attachments, repository and requirement summary of a request (Customize My Project). Files download through the
+ * admin-only endpoint (session + role checked by the API, sent as attachments); nothing here is a public link.
+ */
+export function RequestDetail({ row }: { row: Row }) {
+  const files = (Array.isArray(row.files) ? row.files : []) as FileRow[];
+  const summary = (row.summary && typeof row.summary === "object" ? row.summary : {}) as Record<string, unknown>;
+  const repo = (row.repository && typeof row.repository === "object" ? row.repository : null) as { status?: string; message?: string } | null;
+  const github = typeof row.githubUrl === "string" && /^https:\/\/(www\.)?github\.com\//i.test(row.githubUrl) ? row.githubUrl : null;
+  return (
+    <div className="grid gap-4 p-3 text-sm md:grid-cols-2">
+      <div className="min-w-0">
+        <p className="font-semibold">Attachments ({files.length})</p>
+        {files.length ? <ul className="mt-1 space-y-1">{files.map((f, i) => (
+          <li key={i} className="min-w-0 [overflow-wrap:anywhere]">{f.download && /^\/admin\//.test(f.download)
+            ? <a className="link" href={`/backend${f.download}`} download>{f.name ?? "file"}</a> : (f.name ?? "file")}
+            <span className="text-slate-soft"> · {f.kind?.toLowerCase()} · {typeof f.sizeBytes === "number" ? `${Math.max(1, Math.round(f.sizeBytes / 1024))} KB` : ""}</span></li>
+        ))}</ul> : <p className="text-slate-soft">None</p>}
+        {(github || typeof row.githubUrl === "string") && <p className="mt-3"><span className="font-semibold">GitHub:</span> {github ? <a className="link" href={github} target="_blank" rel="noopener noreferrer nofollow">{github}</a> : String(row.githubUrl)}</p>}
+        {repo?.status && <p className="text-slate-soft">Inspection: {repo.status}{repo.message ? ` — ${repo.message}` : ""}</p>}
+      </div>
+      <div className="min-w-0">
+        {Object.entries(SUMMARY_LABELS).filter(([k]) => Array.isArray(summary[k]) && (summary[k] as unknown[]).length).map(([k, label]) => (
+          <div key={k} className="mb-2"><p className="font-semibold">{label}</p><ul className="list-disc pl-5">{(summary[k] as unknown[]).map((x, i) => <li key={i} className="[overflow-wrap:anywhere]">{String(x)}</li>)}</ul></div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Generic admin list: server-side search/pagination via Spring Boot, columns inferred from the real response. */
 export default function DataTable({ mod }: { mod: AdminModule }) {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
   const qc = useQueryClient();
   const key = ["admin", mod.slug, page, term];
 
@@ -45,6 +83,7 @@ export default function DataTable({ mod }: { mod: AdminModule }) {
   const cols = data?.items[0] ? Object.keys(data.items[0]).filter((k) => !SKIP.test(k) && typeof data.items[0][k] !== "object").slice(0, 7) : [];
   const status = (e: unknown) => (e as { status?: number } | null)?.status;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  const detail = !!data?.items.some(hasDetail);
 
   return (
     <section>
@@ -64,12 +103,13 @@ export default function DataTable({ mod }: { mod: AdminModule }) {
         {data && data.items.length > 0 && (
           <div className="overflow-x-auto">
             <table className="rtable w-full text-left text-sm">
-              <thead><tr className="border-b hairline">{cols.map((c) => <th key={c} className="px-3 py-2 font-medium capitalize text-slate-soft">{c.replace(/([A-Z])/g, " $1")}</th>)}{(mod.statuses || mod.publishable) && <th className="px-3 py-2 font-medium text-slate-soft">Action</th>}</tr></thead>
+              <thead><tr className="border-b hairline">{cols.map((c) => <th key={c} className="px-3 py-2 font-medium capitalize text-slate-soft">{c.replace(/([A-Z])/g, " $1")}</th>)}{(mod.statuses || mod.publishable) && <th className="px-3 py-2 font-medium text-slate-soft">Action</th>}{detail && <th className="px-3 py-2 font-medium text-slate-soft">Details</th>}</tr></thead>
               <tbody>
                 {data.items.map((row, i) => {
                   const id = String(row.id ?? i);
                   return (
-                    <tr key={id} className="border-b hairline last:border-0 hover:bg-paper/60">
+                    <Fragment key={id}>
+                    <tr className="border-b hairline last:border-0 hover:bg-paper/60">
                       {cols.map((c) => <td key={c} data-label={c} className="px-3 py-2.5 align-top">{cell(row[c])}</td>)}
                       {(mod.statuses || mod.publishable) && (
                         <td data-label="action" className="px-3 py-2.5">
@@ -77,7 +117,10 @@ export default function DataTable({ mod }: { mod: AdminModule }) {
                           {mod.publishable && <button className="btn btn-ghost !min-h-9 !px-3 text-xs" onClick={() => act.mutate({ id, kind: "publish", value: String(!(row.published === true || row.status === "PUBLISHED")) })}>{row.published === true || row.status === "PUBLISHED" ? "Unpublish" : "Publish"}</button>}
                         </td>
                       )}
+                      {detail && <td data-label="details" className="px-3 py-2.5">{hasDetail(row) && <button type="button" className="btn btn-ghost !min-h-9 !px-3 text-xs" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>{open === id ? "Hide" : "Show"}</button>}</td>}
                     </tr>
+                    {open === id && <tr className="border-b hairline bg-paper/40"><td colSpan={cols.length + 2}><RequestDetail row={row} /></td></tr>}
+                    </Fragment>
                   );
                 })}
               </tbody>
