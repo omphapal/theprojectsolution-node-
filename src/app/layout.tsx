@@ -1,16 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { SITE } from "@/lib/site";
 import Providers from "@/components/layout/Providers";
 import ConsentAndTracking from "@/components/layout/ConsentAndTracking";
 
+// Fonts are self-hosted (src/app/fonts, SIL Open Font License) so builds never depend on fetching Google Fonts.
+// Same families, weights and CSS variables as before.
 // Headlines and body: Geist, a precise neo-grotesque (variable weight).
-const body = Geist({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const body = localFont({ src: "./fonts/Geist-Variable.woff2", weight: "100 900", style: "normal", variable: "--font-body", display: "swap" });
 // Editorial emphasis: one serif-italic phrase per heading.
-const accent = Instrument_Serif({ subsets: ["latin"], variable: "--font-accent", weight: "400", style: ["normal", "italic"], display: "swap" });
+const accent = localFont({
+  src: [
+    { path: "./fonts/instrument-serif-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/instrument-serif-latin-400-italic.woff2", weight: "400", style: "italic" },
+  ],
+  variable: "--font-accent", display: "swap", adjustFontFallback: "Times New Roman",
+});
 // Technical metadata: stacks, file types, step numbers.
-const code = Geist_Mono({ subsets: ["latin"], variable: "--font-code", weight: ["400", "500"], display: "swap" });
+const code = localFont({
+  src: [
+    { path: "./fonts/GeistMono-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/GeistMono-Medium.woff2", weight: "500", style: "normal" },
+  ],
+  variable: "--font-code", display: "swap",
+});
 
 const title = `${SITE.name} — Final-Year Project Discovery & Guidance`;
 

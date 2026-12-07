@@ -2,7 +2,11 @@ node_modules
 .next
 .env
 .env.local
+.env.*.local
 *.tsbuildinfo
+# Node backend: private uploads and import reports written during local runs
+/storage/
+/PROJECT_IMPORT_REPORT.md
 next-env.d.ts
 test-results/
 playwright-report/

@@ -9,7 +9,7 @@ import { OpsAlerts, type OpsAlert } from "@/components/admin/OpsAlerts";
 type Status = {
   checkedAt: string;
   database: { status: "UP" | "DOWN"; responseMs?: number; problem?: string; migrations?: { version: string | null; description: string; installedOn: string; success: boolean }[] };
-  runtime: { java: string; uptimeSeconds: number; processors: number; memoryUsedMb: number; memoryMaxMb: number };
+  runtime: { java?: string; node?: string; uptimeSeconds: number; processors: number; memoryUsedMb: number; memoryMaxMb: number };
   signIn: { googleConfigured: boolean; googleRedirectUri: string; ownerConfigured: boolean; passwordLogin: boolean };
   backup?: { state: string; finishedAt?: string; message?: string; sizeBytes?: number; offsite?: string; encrypted?: boolean };
   disk?: { state: string; freeMb?: number; totalMb?: number };
@@ -38,7 +38,7 @@ export default function DeveloperToolsPage() {
               <Ok ok={s.database.status === "UP"}>{s.database.status === "UP" ? `Connected (${s.database.responseMs} ms)` : `Unavailable${s.database.problem ? ` (${s.database.problem})` : ""}`}</Ok>
             </Card>
             <Card icon={Cpu} title="Runtime">
-              <p className="text-sm">Java {s.runtime.java} · up {uptime(s.runtime.uptimeSeconds)}</p>
+              <p className="text-sm">{s.runtime.node ? `Node.js ${s.runtime.node}` : `Java ${s.runtime.java}`} · up {uptime(s.runtime.uptimeSeconds)}</p>
               <p className="mt-1 text-sm text-muted">Memory {s.runtime.memoryUsedMb} / {s.runtime.memoryMaxMb} MB · {s.runtime.processors} CPU</p>
             </Card>
             <Card icon={KeyRound} title="Sign-in">

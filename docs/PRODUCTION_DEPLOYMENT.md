@@ -131,3 +131,20 @@ docker compose -p tps-staging --env-file staging.env -f docker-compose.prod.yml 
 
 where `staging.override.yml` replaces the nginx ports with `127.0.0.1:18080:80` / `127.0.0.1:18443:443` and points
 each secret at a throwaway file. Remove it afterwards with `docker compose -p tps-staging … down -v`.
+
+## 8. Live hosting audit (7 Dec 2026)
+
+The only access provided for the current host is an existing WinSCP session using FTP with Explicit TLS. Its visible
+remote root contains the existing PHP site (`index.php`, `projects.php`, `config.php`, and PHP site folders). The
+session's `/` path does not establish whether this is the public document root. No live files were modified or
+deleted, and no new application files were uploaded.
+
+The host's Node.js, Java, MySQL, persistent-process, SSH/SFTP, reverse-proxy, TLS and DNS capabilities are **not
+verified**. The FTP account password was disclosed in chat and must be rotated before the next FTP connection; do
+not send the replacement password in chat. The active database type is also unverified. The remote listing includes
+`config.php`; `tps_local.db` was visible in the local project pane, not on the remote host. A complete live backup
+was not transferred or verified, and no live files were changed.
+
+The complete assessment and local check results are in [DEPLOYMENT_REPORT.md](DEPLOYMENT_REPORT.md). Until a
+compatible runtime is confirmed, a complete website/database backup is verified, and the stack passes staging,
+keep the existing PHP site in place. Use [BACKUP_RESTORE.md](BACKUP_RESTORE.md) before a future cutover.

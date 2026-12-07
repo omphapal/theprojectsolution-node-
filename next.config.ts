@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
 
+/**
+ * The API normally runs inside this Next.js app (backend-node/, served by src/app/backend and src/app/api/v1).
+ * BACKEND_MODE=spring is the rollback switch: /backend/* is then proxied to the Spring Boot API at API_BASE_URL again,
+ * ahead of the built-in route handlers. It is read at build time and at start-up.
+ */
+const SPRING = process.env.BACKEND_MODE === "spring";
 const API = process.env.API_BASE_URL ?? "http://localhost:8080/api";
 
 /** Live-site category slugs (projects.php?cat=…) mapped to the new track filter. */
@@ -16,9 +22,16 @@ const config: NextConfig = {
   // node_modules. Local `next start` (and the Playwright suite) keep the default output.
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   poweredByHeader: false,
+  // mysql2 loads its character-set tables dynamically; keep it a plain Node.js require (sharp already is by default).
+  serverExternalPackages: ["mysql2"],
+  // Files the API reads at run time, so they are part of the standalone/traced output.
+  outputFileTracingIncludes: {
+    "/backend/[...path]": ["./backend-node/src/database/migrations/**/*", "./backend-node/data/**/*"],
+    "/api/v1/[...path]": ["./backend-node/src/database/migrations/**/*", "./backend-node/data/**/*"],
+  },
   turbopack: { root: process.cwd() },
   experimental: {
-    // Request bodies proxied through the /backend rewrite are cut off at 10 MB by default (Next logs "Request body
+    // (Spring mode) Request bodies proxied through the /backend rewrite are cut off at 10 MB by default (Next logs "Request body
     // exceeded 10MB … Only the first 10MB will be available"), which broke Customize My Project uploads above 10 MB in
     // total. Match the API's own cap (spring.servlet.multipart.max-request-size: 90MB); the API still enforces the
     // per-file and file-count limits and answers 413 above them.
@@ -28,9 +41,10 @@ const config: NextConfig = {
     formats: ["image/avif", "image/webp"],
     remotePatterns: process.env.MEDIA_HOST ? [{ protocol: "https", hostname: process.env.MEDIA_HOST }] : [],
   },
-  // The browser talks to /backend/*; Next proxies to Spring Boot (same-origin session cookie).
+  // The browser talks to /backend/* (same-origin session cookie). With BACKEND_MODE=spring it is proxied to Spring Boot
+  // before the built-in route handlers are consulted; otherwise there is nothing to rewrite.
   async rewrites() {
-    return [{ source: "/backend/:path*", destination: `${API}/:path*` }];
+    return { beforeFiles: SPRING ? [{ source: "/backend/:path*", destination: `${API}/:path*` }] : [], afterFiles: [], fallback: [] };
   },
   // Preserve every public URL of the previous PHP website (www.theprojectsolution.in).
   async redirects() {

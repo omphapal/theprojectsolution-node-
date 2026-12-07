@@ -1,7 +1,7 @@
 /**
- * Thin fetch adapter for the existing Spring Boot REST API.
+ * Thin fetch adapter for the REST API (the Node.js backend in backend-node/, or Spring Boot with BACKEND_MODE=spring).
  *
- *  - On the server it calls API_BASE_URL directly.
+ *  - On the server it calls the in-process API (or API_BASE_URL when the API runs elsewhere).
  *  - In the browser it calls /backend/* (proxied by next.config.ts), so the
  *    Spring session cookie stays same-origin and the API URL is never exposed.
  *
@@ -19,6 +19,20 @@ const SERVER_BASE = process.env.API_BASE_URL ?? "http://localhost:8080/api";
 
 function base() {
   return isServer ? SERVER_BASE : "/backend";
+}
+
+type Dispatch = (req: Request, path: string) => Promise<Response>;
+
+/**
+ * On the server, the Node.js API runs in this same process (registered by src/instrumentation.ts), so pages call it
+ * directly instead of making an HTTP request to themselves. Without it (BACKEND_MODE=spring), API_BASE_URL is used.
+ */
+function send(url: string, path: string, init: RequestInit & { next?: unknown }): Promise<Response> {
+  const local = isServer ? ((globalThis as Record<symbol, unknown>)[Symbol.for("tps.backend.dispatch")] as Dispatch | undefined) : undefined;
+  if (!local) return fetch(url, init);
+  const { next: _cacheHint, ...rest } = init;
+  void _cacheHint;
+  return local(new Request(`http://localhost/backend${path}`, rest), path.split("?")[0]);
 }
 
 function csrfCookie() {
@@ -58,7 +72,7 @@ async function request<T>(method: string, path: string, body?: unknown, opts: Op
     init.cache = "no-store";
   }
   try {
-    const res = await fetch(url, init);
+    const res = await send(url, path, init);
     if (!res.ok) {
       let msg = `Request failed (${res.status})`;
       let parsed: unknown;
