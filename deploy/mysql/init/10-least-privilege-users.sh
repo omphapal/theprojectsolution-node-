@@ -2,11 +2,11 @@
 # Run by the official mysql image's entrypoint on the FIRST start with an empty data volume (executed, or sourced if
 # the file is not executable). Creates three accounts, each limited to the internal database network
 # (DB_CLIENT_HOSTS, e.g. 172.30.20.%):
-#   tps_app       the running API: data only (SELECT/INSERT/UPDATE/DELETE). No DDL, DROP or GRANT.
-#   tps_migrator  Flyway migrations at API start-up (FLYWAY_USERNAME): schema changes on this database only.
+#   tps_app       the running app (Node.js API): data only (SELECT/INSERT/UPDATE/DELETE). No DDL, DROP or GRANT.
+#   tps_migrator  schema migrations (DB_MIGRATE_USERNAME, applied on the first request after a start): this database only.
 #   tps_backup    tps-backup.sh: read-only, enough for a consistent mysqldump with routines, triggers and events.
 # Passwords are read from Docker secret files and passed to mysql on stdin; they never appear in arguments, the
-# environment or the logs. Changing one later: ALTER USER in mysql, update the secret file, restart the api.
+# environment or the logs. Changing one later: ALTER USER in mysql, update the secret file, restart the app (frontend service).
 
 tps_secret() { # prints the secret; only characters that need no SQL escaping (create-secrets.sh makes letters and digits)
   local v; v="$(cat "/run/secrets/$1")" || return 1

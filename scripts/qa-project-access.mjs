@@ -1,4 +1,4 @@
-// End-to-end project-access test against the REAL stack (Next + Spring API + MySQL). Nothing is mocked except the
+// End-to-end project-access test against the REAL stack (Next.js with its built-in Node.js API + MySQL). Nothing is mocked except the
 // one deliberate failure case. Checks the database directly.
 //
 // Rules under test: project lists are locked until one short form is stored; the first project is reached the way a

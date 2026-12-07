@@ -1,9 +1,8 @@
 /**
- * Thin fetch adapter for the REST API (the Node.js backend in backend-node/, or Spring Boot with BACKEND_MODE=spring).
+ * Thin fetch adapter for the REST API (the Node.js backend in backend-node/, part of this Next.js app).
  *
- *  - On the server it calls the in-process API (or API_BASE_URL when the API runs elsewhere).
- *  - In the browser it calls /backend/* (proxied by next.config.ts), so the
- *    Spring session cookie stays same-origin and the API URL is never exposed.
+ *  - On the server it calls the API in-process (no HTTP request to itself).
+ *  - In the browser it calls /backend/* on the same origin, so the session cookie stays first-party.
  *
  * Nothing here fabricates data: callers receive an explicit ok / error result
  * and must render real empty / unavailable states.
@@ -15,7 +14,8 @@ export type ApiResult<T> =
 import { humanToken, needsHumanCheck } from "@/lib/turnstile";
 
 const isServer = typeof window === "undefined";
-const SERVER_BASE = process.env.API_BASE_URL ?? "http://localhost:8080/api";
+/** Only used if the in-process dispatcher is not registered: this server's own /backend route. */
+const SERVER_BASE = `http://127.0.0.1:${process.env.PORT ?? "3000"}/backend`;
 
 function base() {
   return isServer ? SERVER_BASE : "/backend";
@@ -25,7 +25,7 @@ type Dispatch = (req: Request, path: string) => Promise<Response>;
 
 /**
  * On the server, the Node.js API runs in this same process (registered by src/instrumentation.ts), so pages call it
- * directly instead of making an HTTP request to themselves. Without it (BACKEND_MODE=spring), API_BASE_URL is used.
+ * directly instead of making an HTTP request to themselves.
  */
 function send(url: string, path: string, init: RequestInit & { next?: unknown }): Promise<Response> {
   const local = isServer ? ((globalThis as Record<symbol, unknown>)[Symbol.for("tps.backend.dispatch")] as Dispatch | undefined) : undefined;

@@ -5,10 +5,11 @@
 #   ./secrets/create-secrets.sh                        # random DB passwords + backup passphrase, mode 600, git-ignored
 #   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
 #
-# Traffic:  visitor ─HTTPS─▶ Cloudflare (optional, recommended) ─▶ nginx :443 ─▶ frontend (Next.js) :3000
-#           ─/backend/*─▶ api (Spring Boot) :8080 ─▶ mysql :3306 (internal network only, no published port).
+# Traffic:  visitor ─HTTPS─▶ Cloudflare (optional, recommended) ─▶ nginx :443 ─▶ app (Next.js pages + Node.js API) :3000
+#           ─▶ mysql :3306 (internal network only, no published port).
 # Secrets are files under deploy/secrets/ mounted at /run/secrets (never environment variables in this file, never
-# committed). The API reads them through Spring's configtree import, so `docker inspect` does not show them.
+# committed). The app loads them at start-up (backend-node/scripts/container-start.mjs), so `docker inspect` does not
+# show them.
 name: theprojectsolution
 
 x-logging: &logging
@@ -44,28 +45,36 @@ services:
       resources: { limits: { cpus: "1.0", memory: 1g } }
     logging: *logging
 
-  api:
-    build: ../backend
+  frontend:
+    build:
+      context: ..
+      args:
+        NEXT_PUBLIC_SITE_URL: ${SITE_URL:?Set SITE_URL in .env.production}
+        NEXT_PUBLIC_WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+        NEXT_PUBLIC_UPLOAD_MAX_FILES: ${UPLOAD_MAX_FILES:-8}
+        NEXT_PUBLIC_UPLOAD_MAX_FILE_MB: ${UPLOAD_MAX_FILE_MB:-10}
+        # Public by design (it is in every page). Empty = Turnstile off; set with secrets/turnstile_secret_key.
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
     restart: unless-stopped
     depends_on:
       mysql: { condition: service_healthy }
     environment:
-      SPRING_PROFILES_ACTIVE: prod
-      # DB_PASSWORD, FLYWAY_PASSWORD, ADMIN_PASSWORD, GOOGLE_CLIENT_SECRET, ANALYTICS_SALT, GITHUB_TOKEN come from
-      # /run/secrets/<NAME> files (configtree). Missing optional files are simply unset.
-      SPRING_CONFIG_IMPORT: optional:configtree:/run/secrets/
-      SERVER_PORT: 8080
+      # DB_PASSWORD, DB_MIGRATE_PASSWORD, ADMIN_PASSWORD, GOOGLE_CLIENT_SECRET, ANALYTICS_SALT, TURNSTILE_SECRET_KEY
+      # come from /run/secrets/<NAME> files (loaded at start-up). Empty optional files are simply unset.
       DB_HOST: mysql
       DB_PORT: 3306
       DB_NAME: ${DB_NAME:-TheProjectSolution}
       DB_USERNAME: tps_app
-      FLYWAY_USERNAME: tps_migrator
+      DB_MIGRATE_USERNAME: tps_migrator
+      # Pending migrations are applied with the tps_migrator account on the first request after a start (as Flyway did
+      # at API start-up). Databases left by Flyway are recognised; nothing Flyway applied runs again.
+      DB_AUTO_MIGRATE: "true"
       FRONTEND_URL: ${SITE_URL:?Set SITE_URL in .env.production}
       SESSION_COOKIE_SECURE: "true"
       STORAGE_LOCATION: /var/lib/project-solution/storage
       ANALYTICS_RETENTION_DAYS: ${ANALYTICS_RETENTION_DAYS:-395}
-      # Exactly nginx and the Next.js server (fixed addresses below) may say who the client is (X-Forwarded-For).
-      TRUSTED_PROXIES: 172.30.10.10,172.30.10.20
+      # Only nginx (fixed address below) may say who the client is (X-Forwarded-For).
+      TRUSTED_PROXIES: 172.30.10.10
       RATE_LIMIT_ENABLED: "true"
       RATE_LIMIT_OVERRIDES: ${RATE_LIMIT_OVERRIDES:-}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-}
@@ -86,7 +95,7 @@ services:
       - source: db_app_password
         target: DB_PASSWORD
       - source: db_migrator_password
-        target: FLYWAY_PASSWORD
+        target: DB_MIGRATE_PASSWORD
       - source: analytics_salt
         target: ANALYTICS_SALT
       - source: admin_password
@@ -95,41 +104,17 @@ services:
         target: GOOGLE_CLIENT_SECRET
       - source: turnstile_secret_key
         target: TURNSTILE_SECRET_KEY
+      # Key for /internal/cron/* (deploy/systemd/tps-cron.timer).
+      - source: cron_secret
+        target: CRON_SECRET
     volumes:
       - uploads:/var/lib/project-solution/storage
       - ${BACKUP_HOST_DIR:-/var/backups/tps}:/var/backups/tps:ro
-    networks: [web, db]
-    healthcheck:
-      # bash (not sh) for /dev/tcp: the JRE image has no curl or wget.
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
-    deploy:
-      resources: { limits: { cpus: "1.0", memory: 1g } }
-    logging: *logging
-
-  frontend:
-    build:
-      context: ..
-      args:
-        API_BASE_URL: http://api:8080/api
-        NEXT_PUBLIC_SITE_URL: ${SITE_URL:?Set SITE_URL in .env.production}
-        NEXT_PUBLIC_WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
-        NEXT_PUBLIC_UPLOAD_MAX_FILES: ${UPLOAD_MAX_FILES:-8}
-        NEXT_PUBLIC_UPLOAD_MAX_FILE_MB: ${UPLOAD_MAX_FILE_MB:-10}
-        # Public by design (it is in every page). Empty = Turnstile off; set with secrets/turnstile_secret_key.
-        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
-    restart: unless-stopped
-    depends_on:
-      api: { condition: service_healthy }
-    environment:
-      API_BASE_URL: http://api:8080/api
     networks:
       web: { ipv4_address: 172.30.10.20 }
+      db: {}
     deploy:
-      resources: { limits: { cpus: "1.0", memory: 768m } }
+      resources: { limits: { cpus: "1.5", memory: 1g } }
     logging: *logging
 
   nginx:
@@ -197,10 +182,10 @@ services:
       - ${LETSENCRYPT_DIR:-/etc/letsencrypt}:/etc/letsencrypt
 
 networks:
-  # nginx, Next.js and the API. Fixed range so the API can trust exactly these peers' X-Forwarded-For.
+  # nginx and the app. Fixed range so the app can trust exactly nginx's X-Forwarded-For.
   web:
     ipam: { config: [{ subnet: 172.30.10.0/24 }] }
-  # API, MySQL and backups only. internal: no route to the internet and no published ports.
+  # App, MySQL and backups only. internal: no route to the internet and no published ports.
   db:
     internal: true
     ipam: { config: [{ subnet: 172.30.20.0/24 }] }
@@ -220,3 +205,4 @@ secrets:
   admin_password: { file: ./secrets/admin_password }
   google_client_secret: { file: ./secrets/google_client_secret }
   turnstile_secret_key: { file: ./secrets/turnstile_secret_key }
+  cron_secret: { file: ./secrets/cron_secret }

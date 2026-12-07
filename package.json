@@ -2,7 +2,7 @@
   "name": "the-project-solution-frontend",
   "version": "2.0.0",
   "private": true,
-  "description": "The Project Solution 2.0 - Next.js frontend for the existing Spring Boot + MySQL backend",
+  "description": "The Project Solution 2.0 - Next.js website with a built-in Node.js (TypeScript) API on MySQL 8",
   "engines": {
     "node": ">=22.0.0"
   },
@@ -15,7 +15,8 @@
     "qa:console": "node scripts/qa-console.mjs http://localhost:3000",
     "test": "playwright test",
     "test:backend": "vitest run --config backend-node/vitest.config.ts tests/unit",
-    "test:backend:integration": "node --env-file-if-exists=backend/.env --env-file-if-exists=.env.test.local node_modules/vitest/vitest.mjs run --config backend-node/vitest.config.ts tests/integration",
+    "test:backend:integration": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.test.local node_modules/vitest/vitest.mjs run --config backend-node/vitest.config.ts tests/integration",
+    "test:e2e:db": "npm run build && node --env-file-if-exists=.env.local --env-file-if-exists=.env.test.local --import tsx backend-node/scripts/e2e-scratch-db.ts",
     "db:status": "node --env-file-if-exists=.env.local --import tsx backend-node/scripts/migrate.ts status",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx backend-node/scripts/migrate.ts migrate",
     "db:rollback": "node --env-file-if-exists=.env.local --import tsx backend-node/scripts/migrate.ts rollback",

@@ -8,7 +8,7 @@
  *   src/data/catalogue.json       — the 20 detailed projects captured from the live website.
  *
  * Outputs:
- *   backend/src/main/resources/catalogue/catalogue-dataset.json  — full records, read by CatalogueImporter (Java).
+ *   backend-node/data/catalogue-dataset.json                      — full records, read by the catalogue importer.
  *   src/data/catalogue-teasers.json                               — public teaser fields only (no features,
  *                                                                   deliverables or other gated detail).
  *   docs/import/classification.csv                                — domain/theme/technology decision per record.
@@ -261,7 +261,7 @@ const teasers = {
 };
 
 const outputs = [
-  ["backend/src/main/resources/catalogue/catalogue-dataset.json", JSON.stringify(dataset, null, 1) + "\n"],
+  ["backend-node/data/catalogue-dataset.json", JSON.stringify(dataset, null, 1) + "\n"],
   ["src/data/catalogue-teasers.json", JSON.stringify(teasers) + "\n"],
   // No public titles file: the catalogue is locked, and names reach a browser only through its own lead session.
   ["docs/import/classification.csv", csv.map((row) => row.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n") + "\n"],

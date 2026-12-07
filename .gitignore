@@ -1,5 +1,8 @@
 node_modules
 .next
+# The Java/Spring Boot backend was removed (it lives on in git history, tag pre-java-removal). Local leftovers in
+# backend/ (.env with credentials, Maven cache, build output) must never be committed.
+/backend/
 .env
 .env.local
 .env.*.local

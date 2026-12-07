@@ -71,19 +71,72 @@ export async function migrateScratch() {
   try { return await migrate(p); } finally { await p.end(); }
 }
 
+export const ADMIN = "integration-admin";
+export const ADMIN_PASSWORD = "integration-only-password-123";
+export const SITE = "https://www.theprojectsolution.in";
+
+export type App = {
+  name: string;
+  storage: string;
+  /** Raw SQL against the scratch database (test set-up and assertions only). */
+  exec: (sql: string, args?: unknown[]) => Promise<any>;
+  rows: (sql: string, args?: unknown[]) => Promise<any[]>;
+  one: (sql: string, args?: unknown[]) => Promise<any>;
+  count: (sql: string, args?: unknown[]) => Promise<number>;
+  /** Clears the MySQL rate-limit counters (RateLimitFilter.reset() in the Java tests). */
+  resetLimits: () => Promise<void>;
+  close: () => Promise<void>;
+};
+
+/**
+ * The Node counterpart of the Java MysqlTestSupport: a scratch database migrated to the latest version, the app
+ * pointed at it with the same test settings (password admin, analytics salt, frontend URL), and SQL helpers.
+ */
+export async function startApp(extra: Env = {}): Promise<App> {
+  const name = scratchName();
+  await createDatabase(name);
+  const { storage, cleanup } = await useDatabase(name, { ADMIN_USERNAME: ADMIN, ADMIN_PASSWORD, FRONTEND_URL: SITE, ...extra });
+  await migrateScratch();
+  const conn = await mysql.createConnection({ ...server(), database: name, timezone: "Z" });
+  const exec = async (sql: string, args: unknown[] = []) => (await conn.query(sql, args))[0];
+  const rows = async (sql: string, args: unknown[] = []) => (await exec(sql, args)) as any[];
+  const one = async (sql: string, args: unknown[] = []) => (await rows(sql, args))[0];
+  return {
+    name, storage, exec, rows, one,
+    count: async (sql, args) => Number(Object.values((await one(sql, args)) ?? { n: 0 })[0]),
+    resetLimits: async () => { await exec("DELETE FROM rate_limit_hits"); resetRateLimitState(); },
+    close: async () => { await conn.end(); await cleanup(); await dropDatabase(name); },
+  };
+}
+
+export type Reply = { status: number; headers: Headers; text: string; json: any };
+
 /** A browser-like client: keeps cookies, sends the CSRF header on writes, and a fixed client address. */
 export class Client {
   cookies = new Map<string, string>();
+  /** false = send the cookies but not the X-XSRF-TOKEN header (a cross-site form post). */
+  csrfHeader = true;
   constructor(public ip = "198.51.100.10", public prefix = "/backend") {}
 
-  async request(method: string, url: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ status: number; headers: Headers; text: string; json: any }> {
+  /** Another client holding a copy of this one's cookies (the same browser state, frozen). */
+  clone(opts: { csrfHeader?: boolean } = {}): Client {
+    const c = new Client(this.ip, this.prefix);
+    c.cookies = new Map(this.cookies);
+    c.csrfHeader = opts.csrfHeader ?? this.csrfHeader;
+    return c;
+  }
+  setCookie(name: string, value: string) { this.cookies.set(name, value); return this; }
+  cookie(name: string) { return this.cookies.get(name); }
+
+  async request(method: string, url: string, body?: unknown, headers: Record<string, string> = {}): Promise<Reply> {
     const h = new Headers(headers);
     h.set("x-forwarded-for", this.ip);
     if (this.cookies.size) h.set("cookie", [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "));
     const xsrf = this.cookies.get("XSRF-TOKEN");
-    if (xsrf && !["GET", "HEAD"].includes(method) && !h.has("x-xsrf-token")) h.set("x-xsrf-token", decodeURIComponent(xsrf));
+    if (this.csrfHeader && xsrf && !["GET", "HEAD"].includes(method) && !h.has("x-xsrf-token")) h.set("x-xsrf-token", decodeURIComponent(xsrf));
     let payload: BodyInit | undefined;
     if (body instanceof FormData) payload = body;
+    else if (typeof body === "string") { payload = body; if (!h.has("content-type")) h.set("content-type", "application/json"); }
     else if (body !== undefined) { payload = JSON.stringify(body); h.set("content-type", "application/json"); }
     const req = new Request(`http://localhost:3000${this.prefix}${url}`, { method, headers: h, body: payload });
     const res = await dispatch(req, url.split("?")[0]);
@@ -109,4 +162,36 @@ export class Client {
     await this.csrf();
     return this.post("/auth/login", { username, password });
   }
+}
+
+/** A client signed in as the password administrator (MysqlTestSupport.login()). */
+export async function login(username = ADMIN, password = ADMIN_PASSWORD, ip?: string): Promise<Client> {
+  const c = new Client(ip);
+  const r = await c.signIn(username, password);
+  if (r.status !== 200) throw new Error(`login failed ${r.status} ${r.text}`);
+  return c;
+}
+
+/** Multipart body the way the frontend sends it: a JSON "payload" part plus file parts. */
+export function form(payload: string | null, files: { field?: string; name: string; type: string; bytes: Uint8Array }[] = []): FormData {
+  const f = new FormData();
+  if (payload !== null) f.append("payload", new Blob([payload], { type: "application/json" }), "blob");
+  for (const x of files) f.append(x.field ?? "files", new File([Uint8Array.from(x.bytes)], x.name, { type: x.type }));
+  return f;
+}
+
+export const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 1, 2, 3]);
+export const WEBP = Uint8Array.from([..."RIFF"].map((c) => c.charCodeAt(0)).concat([0x24, 0, 0, 0], [..."WEBPVP8 "].map((c) => c.charCodeAt(0)), [9]));
+export const PDF = new TextEncoder().encode("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF");
+export const EXE = Uint8Array.from([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0, 4, 0, 0, 0, 0xff, 0xff, 0, 0]);
+
+export const unlock = (domain: string, name: string, mobile: string) =>
+  JSON.stringify({ domain, name, mobile, course: "BE Computer", consent: true, elapsedMs: 4000, sourcePath: `/projects?track=${domain}` });
+
+/** A student session: unlocks the catalogue, which issues the tps_lead cookie. */
+export async function student(name: string, mobile: string, ip?: string): Promise<Client> {
+  const c = await new Client(ip).csrf();
+  const r = await c.post("/leads/catalogue", unlock("iot", name, mobile));
+  if (r.status !== 201 || !c.cookie("tps_lead")) throw new Error(`catalogue unlock failed ${r.status} ${r.text}`);
+  return c;
 }

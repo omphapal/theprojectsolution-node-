@@ -1,4 +1,4 @@
-// Live check of the catalogue gate against the real stack (Next + Spring API + MySQL).
+// Live check of the catalogue gate against the real stack (Next.js with its built-in Node.js API + MySQL).
 //   QA_DB=tps_flow node scripts/qa-catalogue-gate.mjs [baseUrl]
 // Verifies: server HTML never names projects before the form; the form opens on a domain page; a stored submission
 // unlocks every domain and every project's details; MySQL holds the CATALOGUE interest and the per-project views.

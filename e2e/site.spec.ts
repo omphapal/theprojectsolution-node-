@@ -297,6 +297,8 @@ test("unlock projects: a failed save keeps the answers and offers WhatsApp with 
   let attempts = 0;
   await page.route("**/backend/auth/csrf", (r) => r.fulfill({ json: { token: "t" } }));
   await page.route("**/backend/leads/custom", async (r) => { attempts++; await r.fulfill({ status: 503, json: { message: "down" } }); });
+  // The API is down for this student (the app now serves a real API during e2e runs, so say so explicitly).
+  await page.route("**/backend/catalogue/project-types**", (r) => r.fulfill({ status: 503, json: { message: "down" } }));
   await asUnlockedVisitor(page);
   await page.goto("/finder?domain=android");
   await expect(page.getByText("Step 2 of 7")).toBeVisible(); // domain preselected from the link

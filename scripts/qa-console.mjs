@@ -15,7 +15,7 @@ const ROUTES = [
   "/custom-project", "/custom-project?base=iot-home-automation", "/faq", "/knowledge", "/privacy-policy", "/terms", "/cookie-policy",
   "/admin", "/credits", "/finder?level=mini", "/this-page-does-not-exist",
 ];
-// Expected while the Spring API is offline; reported separately, not as failures.
+// Expected while the API (or its database) is unavailable; reported separately, not as failures.
 const isApiNoise = (s) => /\/backend\/|ECONNREFUSED|Failed to load resource.*(502|503|500)/.test(s);
 
 const browser = await chromium.launch();

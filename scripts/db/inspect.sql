@@ -9,8 +9,10 @@ SELECT DATABASE() AS current_database;
 SELECT table_name, engine, table_rows, table_collation, create_time
 FROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY table_name;
 
--- Is the schema managed by Flyway already? (If this table is missing, read "Existing schema without Flyway" in docs/DATABASE_OPERATIONS.md first.)
-SELECT COUNT(*) AS flyway_history_tables FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'flyway_schema_history';
+-- Which migration history does the schema have? flyway_schema_history (left by the former Spring Boot API) and/or
+-- node_schema_migrations (the Node.js migrator). Neither, with tables present: read docs/MYSQL_MIGRATION_GUIDE.md first.
+SELECT table_name AS migration_history_table FROM information_schema.tables
+WHERE table_schema = DATABASE() AND table_name IN ('flyway_schema_history', 'node_schema_migrations');
 
 -- Columns
 SELECT table_name, column_name, column_type, is_nullable, column_key, column_default

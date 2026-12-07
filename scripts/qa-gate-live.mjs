@@ -1,4 +1,4 @@
-// Live end-to-end check of the project-interest gate (no mocks): browser → Next /backend proxy → Spring → MySQL.
+// Live end-to-end check of the project-interest gate (no mocks): browser → Next.js /backend (built-in Node.js API) → MySQL.
 // Usage: node scripts/qa-gate-live.mjs [baseUrl]   (needs `next start` with API_BASE_URL pointing at a running API)
 import { chromium } from "playwright";
 

@@ -1,0 +1,16 @@
+# Scheduled clean-up for the Node.js API (expired admin sessions, old rate-limit counters, lead and analytics retention).
+# The former Spring Boot API ran these on internal timers; the Node.js API exposes them at /internal/cron/* instead.
+# Install:
+#   sudo cp tps-cron.service tps-cron.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now tps-cron.timer
+# Adjust WorkingDirectory to where the repository's deploy/ folder lives. The key is read inside the container from the
+# cron_secret Docker secret; it never appears on a command line or in the journal.
+[Unit]
+Description=The Project Solution scheduled clean-up
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/theprojectsolution/deploy
+ExecStart=/usr/bin/docker compose --env-file .env.production -f docker-compose.prod.yml exec -T frontend node -e "const k=require('fs').readFileSync('/run/secrets/CRON_SECRET','utf8').trim();fetch('http://127.0.0.1:3000/backend/internal/cron/retention',{method:'POST',headers:{'x-cron-key':k}}).then(async r=>{console.log(r.status,await r.text());process.exit(r.ok?0:1)},e=>{console.error(e.message);process.exit(1)})"

@@ -9,7 +9,7 @@
 # Docker container), never at production. Then checks:
 #   - every checksum inside the bundle;
 #   - the restored tables and their row counts against the counts taken at backup time;
-#   - Flyway history: every migration recorded as successful, and the latest version;
+#   - migration history: node_schema_migrations (and Flyway's table, if the database came from the old Java API);
 #   - every single-column foreign key has no orphaned rows;
 #   - every uploaded file matches its SHA-256 after extraction.
 # The restore database is dropped afterwards unless KEEP_RESTORE=1. Exit code 0 only if every check passes.
@@ -67,13 +67,18 @@ while IFS=$'\t' read -r t c; do
 done < "$PART/row-counts.tsv"
 [ "$mismatch" = 0 ] && ok "row counts match for every table ($total rows)"
 
-# 4. Flyway history
-if [ "$(q "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'flyway_schema_history'")" = 1 ]; then
-  failed="$(q "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 0")"
-  latest="$(q "SELECT version FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank DESC LIMIT 1")"
-  [ "$failed" = 0 ] && ok "Flyway history intact (latest version V$latest)" || bad "Flyway history has $failed failed migrations"
+# 4. Migration history. node_schema_migrations is written by the Node.js migrator; a database first created by the
+#    former Spring Boot API also keeps Flyway's flyway_schema_history, which must not contain failed migrations.
+has() { [ "$(q "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '$1'")" = 1 ]; }
+if has node_schema_migrations; then
+  latest="$(q "SELECT MAX(version) FROM node_schema_migrations")"
+  ok "migration history intact (latest version V$latest)"
 else
-  bad "flyway_schema_history missing"
+  bad "node_schema_migrations missing"
+fi
+if has flyway_schema_history; then
+  failed="$(q "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 0")"
+  [ "$failed" = 0 ] && ok "Flyway history (from the former Java API) has no failed migrations" || bad "Flyway history has $failed failed migrations"
 fi
 
 # 5. Foreign keys: no orphaned rows
