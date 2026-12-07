@@ -34,7 +34,7 @@ jobs:
       TEST_DB_USERNAME: root
       TEST_DB_PASSWORD: ci-only-throwaway-root-password
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Shell scripts parse
         run: |
           for f in $(find deploy -name '*.sh'); do bash -n "$f" || exit 1; done
